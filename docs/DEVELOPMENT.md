@@ -496,6 +496,25 @@ adds instructions for Intelligence providers that cannot search the web. MCP too
 do not use those instructions. Shared's minimum remains `2.0.0-nightly.3`.
 The Core licence is unchanged.
 
+The move from `2.0.0-nightly.5` to `2.0.0-nightly.11` (Refs #185) updates
+only the standalone pin. Shared's minimum remains `2.0.0-nightly.3`; the
+compatibility matrix also names the exact `2.0.0-nightly.11` host pins for the
+coordinated mobile move and Desktop #656. Each entry checks both Shared source
+and the packed Shared binary, as above. Mobile must wait for these checks and
+a new Shared package published from `main` before moving its pin.
+
+Core #120 adds the shared demo network and an optional connection handler;
+Core #123 renders demo graphs as PNG. MCP does not install a demo handler, so
+its network transport and tool output remain unchanged. Core #111 selects
+Microsoft.Extensions dependencies by target framework; its net10.0 dependencies
+are on the existing 10.x line, requiring no MCP package changes. The remaining
+changes are repository and build maintenance. No consumer API migration is
+required. The package records source commit
+`a8fa7b587c6c0fd597e4ccc1f39faf5138d60162`, matching the successful
+[Core nightly publish run](https://github.com/DashyNMS/core/actions/runs/46118075793).
+Licence evidence is regenerated from that package and commit: the MIT terms and
+copyright are unchanged, with only a final newline added upstream.
+
 #### Publication
 
 Every channel builds and smoke-tests the multi-platform image into an OCI archive

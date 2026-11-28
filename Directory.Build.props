@@ -28,7 +28,7 @@
       keep using their current Core package. Set DASHYNMS_LOCAL_CORE to a
       Core checkout to build against that instead.
     -->
-    <DashyNMSCoreVersion>2.0.0-nightly.5</DashyNMSCoreVersion>
+    <DashyNMSCoreVersion>2.0.0-nightly.11</DashyNMSCoreVersion>
     <DashyNMSSharedCoreVersion>2.0.0-nightly.3</DashyNMSSharedCoreVersion>
   </PropertyGroup>
 
