@@ -515,6 +515,17 @@ required. The package records source commit
 Licence evidence is regenerated from that package and commit: the MIT terms and
 copyright are unchanged, with only a final newline added upstream.
 
+The move to `2.0.0` (#193) pins both the standalone server (`DashyNMSCoreVersion`)
+and Shared's minimum (`DashyNMSSharedCoreVersion`) to the published `DashyNMS.Core`
+`2.0.0` release, and aligns all four `shared-checks.yml` Core compatibility entries
+on `2.0.0`. The only commit in Core between `2.0.0-nightly.11` and `2.0.0` is
+repository and build maintenance (`DashyNMS/core#131`), so MCP and Shared behaviour
+are unchanged. The package records source commit
+`db58bbcd3a115b08781d64237e73ab809c158d50`, matching the successful
+[Core release publish run](https://github.com/DashyNMS/core/actions/runs/46236613283).
+Licence evidence is regenerated from that package and commit; the MIT terms and
+copyright are unchanged.
+
 #### Publication
 
 Every channel builds and smoke-tests the multi-platform image into an OCI archive
