@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="600" viewBox="0 0 640 600" role="img" aria-labelledby="title desc">
+  <title id="title">An example conversation with DashyNMS MCP</title>
+  <desc id="desc">Someone asks what is alerting right now. The assistant calls active_alerts, lists three critical alerts and suggests checking the UPS first. They then ask what changed on fw-01 before the BGP drop.</desc>
+  <defs>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="24" stdDeviation="22" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+    <style>
+      text { font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 15.2px; fill: #e8eef6; }
+      .you { fill: #fff; }
+      .tool { font-size: 12.8px; fill: #8b95a5; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #60a5fa; }
+      .muted { fill: #9aa4b6; }
+      .strong { fill: #e8eef6; font-weight: 600; }
+    </style>
+  </defs>
+  <circle cx="320" cy="300" r="280" fill="none" stroke="#3b82f6" stroke-width="2" opacity="0.18"/>
+  <g transform="translate(90 100)">
+    <rect x="0.5" y="0.5" width="459" height="400" rx="24" fill="#171b23" stroke="#262c38" filter="url(#shadow)"/>
+
+    <path d="M244,24 H418 A18,18 0 0 1 436,42 V63 A4,4 0 0 1 432,67 H244 A18,18 0 0 1 226,49 V42 A18,18 0 0 1 244,24 Z" fill="#2563eb"/>
+    <text class="you" x="420" y="50" text-anchor="end">What's alerting right now?</text>
+
+    <rect x="24.5" y="81.5" width="290" height="31" rx="15.5" fill="#1c212b" stroke="#262c38"/>
+    <text class="tool" x="37" y="102"><tspan class="mono">active_alerts</tspan><tspan dx="8">10 open alerts, newest first</tspan></text>
+
+    <text x="24" y="143">Three critical alerts in the last 40 minutes:</text>
+    <circle cx="28" cy="171.4" r="4" fill="#ef4444"/>
+    <text class="muted" x="40" y="176"><tspan class="strong">edge-rtr-02</tspan> is down, for 4 minutes</text>
+    <circle cx="28" cy="200.4" r="4" fill="#ef4444"/>
+    <text class="muted" x="40" y="205"><tspan class="strong">ups-dc-a</tspan> is on battery, for 12 minutes</text>
+    <circle cx="28" cy="229.4" r="4" fill="#ef4444"/>
+    <text class="muted" x="40" y="234"><tspan class="strong">fw-01</tspan> lost a BGP session 38 minutes ago</text>
+    <text x="24" y="267">There are 7 warnings as well, mostly busy ports. Check</text>
+    <text x="24" y="290">the UPS first: if it runs flat, edge-rtr-02 will not be</text>
+    <text x="24" y="313">the only device offline.</text>
+
+    <path d="M122,334 H418 A18,18 0 0 1 436,352 V373 A4,4 0 0 1 432,377 H122 A18,18 0 0 1 104,359 V352 A18,18 0 0 1 122,334 Z" fill="#2563eb"/>
+    <text class="you" x="420" y="360" text-anchor="end">What changed on fw-01 before the BGP drop?</text>
+  </g>
+</svg>
