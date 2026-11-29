@@ -22,7 +22,7 @@
 
 It's a [Model Context Protocol](https://modelcontextprotocol.io) server, built on the same LibreNMS, Unimus and Graylog code as [DashyNMS desktop](https://github.com/DashyNMS/desktop) and [DashyNMS Mobile](https://github.com/DashyNMS/mobile).
 
-Its features match DashyNMS desktop and mobile 1.1, and later versions follow theirs; the [milestones](https://github.com/DashyNMS/mcp/milestones) show what's next.
+Its features match DashyNMS desktop and mobile 2.0, and later versions follow theirs; the [milestones](https://github.com/DashyNMS/mcp/milestones) show what's next.
 
 ## What you can ask
 
@@ -104,7 +104,7 @@ docker pull ghcr.io/dashynms/mcp:latest
 | Tag | What it is |
 | --- | --- |
 | `latest` | The newest release |
-| `1.1`, `1.1.0` | A release line, or one exact release: pin these for no surprises |
+| `2.0`, `2.0.0` | A release line, or one exact release: pin these for no surprises |
 | `nightly` | Last night's build of `main` |
 | `edge` | The newest build of `main`, from every change; it may not work |
 | `2.0.0-nightly.4`, `2.0.0-edge.12` | One exact build |
@@ -116,7 +116,7 @@ Docker keeps using the copy it already has, so to update, pull again and restart
 docker pull ghcr.io/dashynms/mcp:latest
 ```
 
-**Without Docker**, from 2.0: each release, nightly and edge build on the [releases page](https://github.com/DashyNMS/mcp/releases) has one self-contained program per platform, with nothing else to install. Download the archive for yours, check it against `SHA256SUMS`, and unpack it anywhere:
+**Without Docker**: each release, nightly and edge build on the [releases page](https://github.com/DashyNMS/mcp/releases) has one self-contained program per platform, with nothing else to install. Download the archive for yours, check it against `SHA256SUMS`, and unpack it anywhere:
 
 | Platform | Archive |
 | --- | --- |
@@ -149,7 +149,7 @@ The server talks to the client over stdin and stdout, so the client starts it, a
 **Claude Code**: a bare `-e NAME` hands the value through from Claude Code, so the token stays out of the Docker command:
 
 ```bash
-claude mcp add dashynms -e LIBRENMS_URL=https://librenms.example.com -e LIBRENMS_TOKEN=your-token -- docker run -i --rm -e LIBRENMS_URL -e LIBRENMS_TOKEN ghcr.io/dashynms/mcp:latest
+claude mcp add dashynms -e LIBRENMS_URL=https://librenms.example.net -e LIBRENMS_TOKEN=your-token -- docker run -i --rm -e LIBRENMS_URL -e LIBRENMS_TOKEN ghcr.io/dashynms/mcp:latest
 ```
 
 **Claude Desktop**: put your settings in an env file outside any repo (one `NAME=value` per line, no quotes), then add this to `claude_desktop_config.json` through **Settings → Developer → Edit Config**:
@@ -172,7 +172,7 @@ With a [standalone program](#get-it), `command` is its full path, there are no `
   "mcpServers": {
     "dashynms": {
       "command": "C:\\path\\to\\dashynms-mcp.exe",
-      "env": { "LIBRENMS_URL": "https://librenms.example.com", "LIBRENMS_TOKEN": "your-token" }
+      "env": { "LIBRENMS_URL": "https://librenms.example.net", "LIBRENMS_TOKEN": "your-token" }
     }
   }
 }
@@ -293,7 +293,7 @@ docker run -d --name dashynms-mcp --restart unless-stopped -p 127.0.0.1:8080:808
 with this in `dashynms.env`, which only its owner should be able to read:
 
 ```
-LIBRENMS_URL=https://librenms.example.com
+LIBRENMS_URL=https://librenms.example.net
 LIBRENMS_TOKEN=your-token
 MCP_TRANSPORT=http
 MCP_HTTP_TOKENS=alice:<alice's token>,bob:<bob's token>

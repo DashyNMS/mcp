@@ -1,9 +1,9 @@
 # Run it without Docker
 
-From 2.0 there's one program for each kind of computer, with nothing else to install.
+There is one self-contained program for each platform, with nothing else to install.
 
-1. Open the [releases page](https://github.com/DashyNMS/mcp/releases). Until 2.0 is released, choose a nightly build.
-2. Download the archive for your computer, and `SHA256SUMS`:
+1. Open the [releases page](https://github.com/DashyNMS/mcp/releases).
+2. Download the archive for your computer and `SHA256SUMS`:
 
    | Computer | Archive |
    | --- | --- |
@@ -12,17 +12,19 @@ From 2.0 there's one program for each kind of computer, with nothing else to ins
    | Mac, Intel | `dashynms-mcp-<version>-osx-x64.tar.gz` |
    | Linux | `dashynms-mcp-<version>-linux-x64.tar.gz` or `-linux-arm64.tar.gz` |
 
-3. Check the download, from the folder it's in:
+3. Check the download from the folder it is in:
 
    ```bash
    sha256sum --check --ignore-missing SHA256SUMS
    ```
 
-   On a Mac, use `shasum -a 256 --check --ignore-missing SHA256SUMS`. On Windows, run `Get-FileHash` on the archive in PowerShell and compare it with the line in `SHA256SUMS`.
+   On a Mac, run `shasum -a 256 --check --ignore-missing SHA256SUMS`. On Windows, run `Get-FileHash` on the archive in PowerShell and compare it with the line in `SHA256SUMS`. You can also verify build provenance with `gh attestation verify <archive> --repo DashyNMS/mcp`.
 
-4. Unpack it anywhere and note its full path.
+4. Unpack the archive anywhere and note the full path to `dashynms-mcp` (`dashynms-mcp.exe` on Windows).
 5. Continue with [Connect your assistant](../how-to/connect-a-client.md).
 
-The Mac programs are signed and notarised. The Windows ones aren't signed yet, so Windows may ask before running one the first time. On Alpine Linux, use [Docker](install-docker.md).
+The program takes no command-line options. All settings come from environment variables.
+
+The Mac programs are signed and notarised. The Windows ones are not signed yet, so Windows may ask before running one the first time. On Alpine Linux, use [Docker](install-docker.md).
 
 To update, replace the program with a newer one and restart your assistant.

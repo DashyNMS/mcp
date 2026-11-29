@@ -4,8 +4,6 @@ Your assistant starts the server and talks to it directly, so you give it three 
 
 The examples use `https://librenms.example.net`. Replace it and `your-token` with your own.
 
-The Docker examples use `latest`, the newest release. Until 2.0 is released, use `nightly` in its place for anything in this guide that 1.1 doesn't have.
-
 ## Claude Code
 
 With Docker, put your settings in a file that only you can read, one per line and without quotes. That keeps the token out of your shell's history:

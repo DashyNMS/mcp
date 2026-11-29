@@ -25,7 +25,7 @@ One server can answer a whole team. Everyone sees what the server's own LibreNMS
    docker run -d --name dashynms-mcp --restart unless-stopped -p 127.0.0.1:8080:8080 --env-file dashynms.env ghcr.io/dashynms/mcp:latest
    ```
 
-This needs 2.0. Until it's released, use `nightly` in place of `latest`.
+   If you run the standalone program instead of Docker, set the same environment variables and start `dashynms-mcp` with no arguments. It listens on `127.0.0.1:8080` by default.
 
 ## Put HTTPS in front of it
 
@@ -68,8 +68,8 @@ Point each assistant at `/mcp` with that person's token. In Claude Code, set `DA
 ## Check on it
 
 - `/health` answers `ok` while the server is running.
-- `/ready` answers `ready`, or `503` when LibreNMS doesn't answer. A server that offers only help is always ready.
+- `/ready` answers `ready`, or `503` when LibreNMS doesn't answer. A server that offers only help is always ready. LibreNMS is checked at most once every 15 seconds, and that check doesn't count towards `MCP_MAX_CONCURRENT_REQUESTS`.
 
-Neither needs a token. Everything else does, and answers `401` without one.
+Neither probe needs a token. Everything else requires a valid token and answers `401` without one. Each token can have up to 64 requests open at once, streams included; further requests receive `429`.
 
 To add or remove someone, change `MCP_HTTP_TOKENS` and restart the server. The [audit trail](control-access.md#keep-an-audit-trail) records whose token was used.
