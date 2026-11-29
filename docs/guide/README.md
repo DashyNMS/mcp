@@ -8,7 +8,7 @@ DashyNMS MCP lets Claude, or any other assistant that speaks the Model Context P
 
 [Website](https://dashynms.pckp.net/mcp/) · [Downloads](https://github.com/DashyNMS/mcp/releases) · [Report a problem](https://github.com/DashyNMS/mcp/issues)
 
-These pages cover DashyNMS MCP 2.0. Until 2.0 is released, use a nightly build to follow along.
+These pages cover DashyNMS MCP 2.0.
 
 ## Start here
 
@@ -19,7 +19,7 @@ These pages cover DashyNMS MCP 2.0. Until 2.0 is released, use a nightly build t
 
 ## Everyday tasks
 
-- [Connect your assistant](how-to/connect-a-client.md): Claude Code, Claude Desktop and other clients.
+- [Connect your assistant](how-to/connect-a-client.md): Claude Code, Claude Desktop, Codex, VS Code, Cursor and other clients.
 - [Ask good questions](how-to/ask-questions.md): what you can ask, and what to do when an answer is incomplete.
 - [Use prompts and your own reference files](how-to/prompts-and-files.md): ready-made investigations, runbooks and site notes.
 

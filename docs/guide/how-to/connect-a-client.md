@@ -4,8 +4,6 @@ Your assistant starts the server and talks to it directly, so you give it three 
 
 The examples use `https://librenms.example.net`. Replace it and `your-token` with your own.
 
-The Docker examples use `latest`, the newest release. Until 2.0 is released, use `nightly` in its place for anything in this guide that 1.1 doesn't have.
-
 ## Claude Code
 
 With Docker, put your settings in a file that only you can read, one per line and without quotes. That keeps the token out of your shell's history:
@@ -70,6 +68,68 @@ Follow the same steps with this instead. `command` is the program's full path:
 ## Another assistant
 
 Any client that can start an MCP server over stdio works the same way: the command is `docker` with the arguments above, or the program's path with no arguments. Settings are environment variables. A client that connects to a web address needs [a server shared over HTTP](share-over-http.md).
+
+### OpenAI Codex
+
+Add the server with the CLI, pointing at your env file:
+
+```bash
+codex mcp add dashynms -- docker run -i --rm --env-file /home/you/dashynms.env ghcr.io/dashynms/mcp:latest
+```
+
+With the standalone program, add it to `~/.codex/config.toml` and keep `LIBRENMS_TOKEN` in your shell environment:
+
+```toml
+[mcp_servers.dashynms]
+command = "/opt/dashynms/dashynms-mcp"
+env = { LIBRENMS_URL = "https://librenms.example.net" }
+env_vars = ["LIBRENMS_TOKEN"]
+```
+
+### VS Code and GitHub Copilot
+
+Add `.vscode/mcp.json` in your workspace (or open **MCP: Open User Configuration** from the Command Palette). With Docker:
+
+```json
+{
+  "servers": {
+    "dashynms": {
+      "type": "stdio",
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--env-file", "/home/you/dashynms.env", "ghcr.io/dashynms/mcp:latest"]
+    }
+  }
+}
+```
+
+With the standalone program, keep `LIBRENMS_TOKEN` in your shell environment and pass it through:
+
+```json
+{
+  "servers": {
+    "dashynms": {
+      "type": "stdio",
+      "command": "/opt/dashynms/dashynms-mcp",
+      "env": { "LIBRENMS_URL": "https://librenms.example.net", "LIBRENMS_TOKEN": "${env:LIBRENMS_TOKEN}" }
+    }
+  }
+}
+```
+
+### Cursor and Gemini CLI
+
+Cursor (`~/.cursor/mcp.json` or `.cursor/mcp.json`) and Gemini CLI (`~/.gemini/settings.json`) use the same `mcpServers` JSON format as Claude Desktop above.
+
+### Ask your assistant to set it up
+
+If your assistant edits its own configuration, paste this prompt with your path or Docker env file:
+
+```text
+Add a stdio MCP server named dashynms to your MCP configuration.
+Run it with: docker run -i --rm --env-file /home/you/dashynms.env ghcr.io/dashynms/mcp:latest
+(Or with the standalone program: /opt/dashynms/dashynms-mcp with no arguments, LIBRENMS_URL=https://librenms.example.net, and LIBRENMS_TOKEN read from my environment.)
+Do not write my token into any tracked file.
+```
 
 ## Check that it works
 

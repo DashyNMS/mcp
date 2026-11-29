@@ -13,11 +13,9 @@ Your assistant starts the container for you, so there's nothing to leave running
 | Tag | What it is |
 | --- | --- |
 | `latest` | The newest release |
-| `1.1`, `1.1.0` | A release line, or one exact release |
+| `2.0`, `2.0.0` | A release line, or one exact release |
 | `nightly` | Last night's build, with newer features |
 | `edge` | A build of every change; it may not work |
-
-2.0 hasn't been released yet, so `latest` is still 1.1. Use `nightly` for anything this guide describes that 1.1 doesn't have.
 
 ## Update
 
