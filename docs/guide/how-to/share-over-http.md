@@ -65,6 +65,14 @@ Point each assistant at `/mcp` with that person's token. In Claude Code, set `DA
 }
 ```
 
+In another coding assistant that edits its own configuration, you can ask it directly:
+
+```text
+Add a Streamable HTTP MCP server named dashynms at https://mcp.example.net/mcp.
+Send an Authorization header with "Bearer " followed by my DASHYNMS_TOKEN environment variable.
+Do not write the token into any tracked file.
+```
+
 ## Check on it
 
 - `/health` answers `ok` while the server is running.

@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Ask Claude about your LibreNMS network.</strong><br>
-  For Claude Desktop, Claude Code and any other MCP client.
+  For Claude Desktop, Claude Code, Codex, VS Code, Cursor and any other MCP client.
 </p>
 
 <p align="center">
