@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://dashynms.pckp.net/assets/img/favicon.svg" alt="" width="96" height="96">
+  <img src="https://dashynms.net/assets/img/favicon.svg" alt="" width="96" height="96">
 </p>
 
 <h1 align="center">DashyNMS MCP</h1>
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://dashynms.pckp.net/mcp/">Website</a> ·
+  <a href="https://dashynms.net/mcp/">Website</a> ·
   <a href="https://github.com/DashyNMS/mcp/pkgs/container/mcp">Container image</a> ·
   <a href="https://github.com/DashyNMS/mcp/releases/latest">Release notes</a> ·
   <a href="https://github.com/DashyNMS/mcp/milestones">Roadmap</a>
@@ -352,7 +352,7 @@ claude mcp add --transport http dashynms https://mcp.example.net/mcp --header "A
 ## Help and feedback
 
 - The [user guide](docs/guide/README.md) covers installing, connecting an assistant, sharing the server with a team and troubleshooting.
-- [Help and support](https://dashynms.pckp.net/mcp/support/) on the website covers setting it up and answers common questions.
+- [Help and support](https://dashynms.net/mcp/support/) on the website covers setting it up and answers common questions.
 - Found a bug or have an idea? [Open an issue](https://github.com/DashyNMS/mcp/issues). Planned work is tracked there too, under the [milestones](https://github.com/DashyNMS/mcp/milestones).
 
 ## Contributing and accessibility
