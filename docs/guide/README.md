@@ -1,12 +1,12 @@
 # DashyNMS MCP user guide
 
-<img src="https://dashynms.pckp.net/assets/img/favicon.svg" alt="DashyNMS" width="80" height="80">
+<img src="https://dashynms.net/assets/img/favicon.svg" alt="DashyNMS" width="80" height="80">
 
 **Ask an AI assistant about your LibreNMS network.**
 
 DashyNMS MCP lets Claude, or any other assistant that speaks the Model Context Protocol, answer questions from your own LibreNMS server. It only reads. This guide is for anyone who runs the server themselves, or uses it through DashyNMS on a computer.
 
-[Website](https://dashynms.pckp.net/mcp/) · [Downloads](https://github.com/DashyNMS/mcp/releases) · [Report a problem](https://github.com/DashyNMS/mcp/issues)
+[Website](https://dashynms.net/mcp/) · [Downloads](https://github.com/DashyNMS/mcp/releases) · [Report a problem](https://github.com/DashyNMS/mcp/issues)
 
 These pages cover DashyNMS MCP 2.0.
 
