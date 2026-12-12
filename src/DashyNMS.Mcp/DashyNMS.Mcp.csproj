@@ -19,13 +19,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
+    <PackageReference Include="ModelContextProtocol" Version="2.4.1" />
   </ItemGroup>
 
   <!-- ASP.NET Core's shared framework has the generic host in it. -->
   <ItemGroup Condition="'$(McpHttpTransport)' == 'true'">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
   </ItemGroup>
   <ItemGroup Condition="'$(McpHttpTransport)' != 'true'">
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
