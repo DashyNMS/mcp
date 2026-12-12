@@ -104,7 +104,7 @@ docker pull ghcr.io/dashynms/mcp:latest
 | `2.0`, `2.0.0` | A release line, or one exact release. Pin one of these to update only when you choose. |
 | `nightly` | Last night's build of `main` |
 | `edge` | The newest build of `main`, from every change. It may not work. |
-| `2.0.0-nightly.4`, `2.0.0-edge.12` | One exact build |
+| `2.1.0-nightly.4`, `2.1.0-edge.12` | One exact build |
 | `sha-abc1234` | One exact commit |
 
 Docker keeps using the copy it already has. To update, run the same `docker pull` again and restart your client.
