@@ -26,9 +26,10 @@
   <ItemGroup Condition="'$(McpHttpTransport)' == 'true'">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup Condition="'$(McpHttpTransport)' != 'true'">
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
     <Compile Remove="Http/**" />
   </ItemGroup>
 
