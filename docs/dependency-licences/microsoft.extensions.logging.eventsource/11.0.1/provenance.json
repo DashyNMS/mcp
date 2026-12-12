@@ -1,0 +1,13 @@
+{
+  "package": "microsoft.extensions.logging.eventsource/11.0.1",
+  "packageSha256": "639e0e6b994bf501942b2af052726b28c44138379aecf803450f1d2e06381da7",
+  "upstreamRepository": "https://github.com/dotnet/dotnet",
+  "upstreamRevision": "d203efbcc95e6e682202de9bfe890a1bfd20a3f9",
+  "files": {
+    "LICENSE.TXT": {
+      "url": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
+      "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+      "role": "licence"
+    }
+  }
+}
