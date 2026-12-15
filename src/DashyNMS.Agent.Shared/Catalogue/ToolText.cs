@@ -548,7 +548,7 @@ public static class ToolText
             "the config diff for the newest Unimus backup that began inside the window, against the one before it (secrets redacted, long diffs cut), " +
             "and how many Graylog messages it sent, with up to 10 of the newest. Use it when something broke and the question is why. " +
             WindowHelp +
-            " Graylog is only counted for windows that end now. Each source says when it isn't configured or couldn't be reached.";
+            " Graylog is counted over the window itself, even one that ended in the past. Each source says when it isn't configured or couldn't be reached.";
 
         /// <summary>Each parameter's description, named after the parameter.</summary>
         public static class Args

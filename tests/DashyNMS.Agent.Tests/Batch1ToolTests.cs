@@ -1,3 +1,5 @@
+using DashyNMS.Agent.Events;
+using NSubstitute;
 using DashyNMS.Agent.Tools;
 
 namespace DashyNMS.Agent.Tests;
@@ -171,16 +173,26 @@ public sealed class Batch1ToolTests
     }
 
     [Fact]
-    public async Task What_changed_skips_graylog_for_a_past_window()
+    public async Task What_changed_counts_graylog_for_a_past_window()
     {
         var graylog = NSubstitute.Substitute.For<DesktopNMS.Core.Api.IGraylogApi>();
         graylog.IsConfigured.Returns(true);
+        var until = new DateTime(2026, 10, 16, 6, 0, 0, DateTimeKind.Utc);
+        var untilBack = (int)Math.Ceiling((FakeLibreNms.Now.UtcDateTime - until).TotalSeconds);
+
+        // Five messages from the window's start to now, two of them after its end.
+        graylog.SearchAsync(default!, default, default, default, default, default, default).ReturnsForAnyArgs(call =>
+            new DesktopNMS.Core.Models.GraylogSearchResult { TotalResults = (int)call[1] > untilBack ? 5 : 2 });
         var unimus = NSubstitute.Substitute.For<DesktopNMS.Core.Api.IUnimusApi>();
         var tools = new EventTools(_nms.Client, unimus, graylog, new DashyNMS.Agent.Devices.UnimusDirectory(unimus, _nms.Options, _nms.Time), _nms.Resolver, _nms.Timeline, _nms.Runner, _nms.Options, _nms.Time);
 
         var root = FakeLibreNms.Parse(await tools.WhatChanged("core-sw1", since: "2026-10-16T00:00:00Z", until: "2026-10-16T06:00:00Z", cancellationToken: CancellationToken.None));
 
-        Assert.StartsWith("Graylog is only counted", root.GetProperty("data").GetProperty("graylog").GetProperty("skipped").GetString(), StringComparison.Ordinal);
-        await graylog.DidNotReceiveWithAnyArgs().SearchAsync(default!, default, default, default, default, default, default);
+        var data = root.GetProperty("data").GetProperty("graylog");
+        Assert.False(data.TryGetProperty("skipped", out _));
+        Assert.Equal(3, data.GetProperty("message_count").GetInt64());
+
+        // The newest in the window: the two after it skipped.
+        await graylog.Received(1).SearchAsync(Arg.Any<string>(), Arg.Any<int>(), WhatChanged.MaxLogSamples, 2, "timestamp:desc", null, Arg.Any<CancellationToken>());
     }
 }

@@ -1,4 +1,5 @@
 using DesktopNMS.Core.Api;
+using DesktopNMS.Core.Logs;
 using DesktopNMS.Core.Models;
 
 namespace DashyNMS.Agent.Devices;
@@ -52,8 +53,8 @@ public sealed class DeviceTimeline(ILibreNmsClient client, AgentOptions options,
     {
     }
 
-    public const int FirstDepth = 200;
-    public const int MaxDepth = 2000;
+    public const int FirstDepth = LogWindowReader.FirstDepth;
+    public const int MaxDepth = LogWindowReader.MaxDepth;
 
     public async Task<Timeline> BuildAsync(Device device, TimeWindow window, CancellationToken cancellationToken)
     {
@@ -151,6 +152,8 @@ public sealed class DeviceTimeline(ILibreNmsClient client, AgentOptions options,
 
         /// <summary><see cref="Stopped"/>, when this log is the one that set how far back an answer reaches.</summary>
         internal string? StoppedAt(DateTime covered) => CoveredSince == covered ? Stopped : null;
+
+        internal static ReadBack<T> From(LogWindowRead<T> read) => new(read.Items, read.CoveredSince) { Stopped = LogReads.Word(read.Stopped) };
     }
 
     /// <summary>
@@ -167,26 +170,7 @@ public sealed class DeviceTimeline(ILibreNmsClient client, AgentOptions options,
         => Sources.TryAsync(() => ReadBackCoreAsync(read, timeOf, window), cancellationToken);
 
     internal static async Task<ReadBack<T>> ReadBackCoreAsync<T>(Func<int, Task<IReadOnlyList<T>>> read, Func<T, DateTime?> timeOf, TimeWindow window)
-    {
-        var depth = FirstDepth;
-        while (true)
-        {
-            var items = await read(depth).ConfigureAwait(false);
-            var oldest = items.Select(timeOf).Where(t => t is not null).Select(t => t!.Value).DefaultIfEmpty(DateTime.MaxValue).Min();
-
-            if (items.Count < depth)
-            {
-                return new ReadBack<T>(items, DateTime.MinValue);
-            }
-
-            if (oldest <= window.Since || depth >= MaxDepth)
-            {
-                return new ReadBack<T>(items, oldest);
-            }
-
-            depth = Math.Min(depth * 5, MaxDepth);
-        }
-    }
+        => ReadBack<T>.From(await LogWindowReader.ReadNewestAsync(read, timeOf, window.Since).ConfigureAwait(false));
 
     /// <summary>LibreNMS's event log severities (1 to 5, as its web UI colours them).</summary>
     private static string? EventSeverity(int? severity) => severity switch

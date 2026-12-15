@@ -51,7 +51,6 @@ public sealed class WhatChanged(ILibreNmsClient client, IUnimusApi unimus, IGray
     public const int MaxLogSamples = 10;
     public const int BackupPageSize = 10;
     public const int MaxBackupPages = 20;
-    private static readonly TimeSpan GraylogNowSlack = EventWindowText.NowSlack;
 
     public static WhatChanged Create(ILibreNmsClient client, IUnimusApi unimus, IGraylogApi graylog, TimeProvider time, AgentOptions options)
     {
@@ -205,16 +204,7 @@ public sealed class WhatChanged(ILibreNmsClient client, IUnimusApi unimus, IGray
             return (new GraylogChangeData { Configured = false }, "Graylog isn't configured.");
         }
 
-        // Core's Graylog search is relative to now, so it can count "the last
-        // N seconds" but not a window that ended earlier. Rather than return
-        // a count for the wrong span, say so and point to search_logs, which
-        // reads a past window oldest first to count it (#30).
         var now = time.GetUtcNow().UtcDateTime;
-        if (window.Until < now - GraylogNowSlack)
-        {
-            return (new GraylogChangeData { Configured = true, Skipped = "Graylog is only counted here for windows that end now. Use search_logs with this device, since and until for an earlier window." },
-                "Graylog isn't counted for windows that end in the past; search_logs can.");
-        }
 
         // A switch often logs from a VLAN interface rather than the address
         // LibreNMS polls it on, hence "match any address" (see LogTools).
@@ -224,10 +214,11 @@ public sealed class WhatChanged(ILibreNmsClient client, IUnimusApi unimus, IGray
             return (new GraylogChangeData { Configured = true, Error = "The device's interface addresses couldn't be read, so Graylog wasn't searched." },
                 "Graylog couldn't be searched with the requested address coverage.");
         var query = GraylogQuery.BuildSimpleQuery(search: null, options.GraylogQueryField, addresses.Value);
-        var rangeSeconds = (int)Math.Ceiling((now - window.Since).TotalSeconds);
 
+        // Core's window rules (DashyNMS/core#157) count a window that ended in
+        // the past too, rather than only "the last N seconds" (#222).
         var search = await Sources.TryAsync(
-            () => graylog.SearchAsync(query, rangeSeconds, MaxLogSamples, 0, "timestamp:desc", filter: null, cancellationToken),
+            () => GraylogWindowSearch.SearchAsync(graylog, query, filter: null, window.Since, window.Until, now, pageSize: MaxLogSamples, cancellationToken: cancellationToken),
             cancellationToken).ConfigureAwait(false);
 
         if (search.Error is { } error)
@@ -237,12 +228,11 @@ public sealed class WhatChanged(ILibreNmsClient client, IUnimusApi unimus, IGray
 
         var result = search.Value!;
         var samples = result.Messages
-            .Select(m => m.Message)
             .Select(m => new ChangeLogLine(Clean(Field(m, "timestamp")), Clean(m.Source), Clean(Field(m, "level")), Clean(m.Text)))
             .ToList();
 
-        return (new GraylogChangeData { Configured = true, MessageCount = result.TotalResults, LogLines = samples },
-            $"Graylog has {DeviceHealth.Count((int)Math.Min(result.TotalResults, int.MaxValue), "message")} from it.");
+        return (new GraylogChangeData { Configured = true, MessageCount = result.Count, LogLines = samples },
+            $"Graylog has {DeviceHealth.Count((int)Math.Min(result.Count, int.MaxValue), "message")} from it.");
     }
 
     private static string? Field(GraylogMessage message, string name)
