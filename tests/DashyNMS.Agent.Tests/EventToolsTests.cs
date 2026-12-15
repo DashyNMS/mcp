@@ -89,6 +89,9 @@ public sealed class EventToolsTests
         });
 
         _graylog.IsConfigured.Returns(true);
+        // Counted over the window, then its newest messages read.
+        _graylog.SearchAsync(Arg.Any<string>(), 24 * 3600, 1, 0, null, null, Arg.Any<CancellationToken>())
+            .Returns(new GraylogSearchResult { TotalResults = 42 });
         _graylog.SearchAsync(Arg.Any<string>(), 24 * 3600, 10, 0, "timestamp:desc", null, Arg.Any<CancellationToken>())
             .Returns(new GraylogSearchResult { TotalResults = 42 });
 
@@ -103,7 +106,7 @@ public sealed class EventToolsTests
         Assert.Contains("Unimus shows a config change (2 changed lines). Graylog has 42 messages from it.", root.GetProperty("summary").GetString(), StringComparison.Ordinal);
 
         // The Graylog search matches the device's addresses in the source field, as LibreNMS does.
-        await _graylog.Received(1).SearchAsync(
+        await _graylog.Received(2).SearchAsync(
             Arg.Is<string>(q => q.StartsWith("source:", StringComparison.Ordinal) && q.Contains("10.0.0.1", StringComparison.Ordinal)),
             Arg.Any<int>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
@@ -121,8 +124,8 @@ public sealed class EventToolsTests
 
         await tools.WhatChanged("core-sw1", 24, cancellationToken: CancellationToken.None);
 
-        // The core switch's IPv6 interface address is only searched for with the setting on.
-        await _graylog.Received(1).SearchAsync(
+        // The core switch's IPv6 interface address is only searched for with the setting on: in the count and the read.
+        await _graylog.Received(2).SearchAsync(
             Arg.Is<string>(q => q.Contains("10.0.0.1", StringComparison.Ordinal) && q.Contains("2001:db8", StringComparison.OrdinalIgnoreCase) == matchAny),
             Arg.Any<int>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         Assert.Equal(matchAny, nms.Transport.Requests.Contains("devices/1/ip"));

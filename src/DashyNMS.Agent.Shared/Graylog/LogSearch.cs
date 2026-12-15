@@ -26,12 +26,12 @@ public sealed class LogSearch(ILibreNmsClient client, IGraylogApi graylog, Devic
 {
     public const int DefaultHours = 24;
     public const int MaxLines = 50;
-    public const int PageSize = 150;
-    public const int MaxOffset = 10000;
+    public const int PageSize = GraylogWindowSearch.PageSize;
+    public const int MaxOffset = GraylogWindowSearch.MaxOffset;
     public const int MaxLineLength = 300;
     public const int Buckets = 12;
     public const int TopValues = 5;
-    public static readonly TimeSpan NowSlack = TimeSpan.FromMinutes(2);
+    public static readonly TimeSpan NowSlack = GraylogWindowSearch.NowSlack;
 
     public static LogSearch Create(ILibreNmsClient client, IGraylogApi graylog, TimeProvider time, AgentOptions options)
     {
@@ -74,34 +74,13 @@ public sealed class LogSearch(ILibreNmsClient client, IGraylogApi graylog, Devic
 
         var filter = GraylogQuery.StreamFilter(stream?.Id);
 
-        // The window's edges and its buckets' as "seconds back from now", Graylog's only kind of range.
-        var endsNow = window.Until >= now - NowSlack;
-        var width = window.Span / Buckets;
-        var edges = Enumerable.Range(0, Buckets + 1)
-            .Select(i => i == Buckets && endsNow ? 0 : SecondsBack(now, window.Since + (width * i)))
-            .ToArray();
-
-        // How many messages there are from each edge to now, all at once: each difference is a count,
-        // from one edge up to the next - so a message on an edge counts once, in the later slice.
-        var totals = await Task.WhenAll(edges.Select(seconds => CountBackAsync(query, seconds, filter, cancellationToken))).ConfigureAwait(false);
-        var count = Math.Max(0, totals[0] - totals[Buckets]);
-        var overTime = Enumerable.Range(0, Buckets)
-            .Select(i => new LogCountBucket(window.Since + (width * i), Math.Max(0, totals[i] - totals[i + 1])))
-            .ToList();
-
-        // Then the messages themselves: the newest in the window, skipping those after it -
-        // or, past the furthest Graylog pages to, the oldest in it.
-        List<GraylogMessage> read = [];
-        var newestRead = true;
-        if (count > 0)
-        {
-            var newer = totals[Buckets];
-            newestRead = newer + PageSize <= MaxOffset;
-            var page = newestRead
-                ? await graylog.SearchAsync(query, edges[0], PageSize, (int)newer, "timestamp:desc", filter, cancellationToken).ConfigureAwait(false)
-                : await graylog.SearchAsync(query, edges[0], PageSize, 0, "timestamp:asc", filter, cancellationToken).ConfigureAwait(false);
-            read = page.Messages.Select(m => m.Message).Where(m => InWindow(m, window, endsNow)).ToList();
-        }
+        // Counted in slices and read past the newer messages by Core's window rules
+        // (DashyNMS/core#157), shared with desktop's graph markers.
+        var found = await GraylogWindowSearch.SearchAsync(graylog, query, filter, window.Since, window.Until, now, Buckets, PageSize, cancellationToken).ConfigureAwait(false);
+        var count = found.Count;
+        var overTime = found.Buckets.Select(b => new LogCountBucket(b.StartUtc, b.Count)).ToList();
+        var read = found.Messages;
+        var newestRead = found.NewestRead;
 
         cancellationToken.ThrowIfCancellationRequested();
         var lines = (newestRead ? read.OrderByDescending(m => m.Timestamp) : read.OrderBy(m => m.Timestamp)).Take(limit)
@@ -126,23 +105,6 @@ public sealed class LogSearch(ILibreNmsClient client, IGraylogApi graylog, Devic
         return new(summary, data, read.Count, newestRead, Math.Max(0, count - lines.Count));
     }
 
-    /// <summary>How many messages match from <paramref name="seconds"/> ago to now - one row asked for, only the total kept.</summary>
-    private async Task<long> CountBackAsync(string query, int seconds, string? filter, CancellationToken cancellationToken)
-    {
-        // Graylog reads a range of 0 as all time, so "from now to now" is answered here.
-        if (seconds <= 0)
-        {
-            return 0;
-        }
-
-        var result = await graylog.SearchAsync(query, seconds, 1, 0, null, filter, cancellationToken).ConfigureAwait(false);
-        return result.TotalResults;
-    }
-
-    /// <summary>Whole seconds back from now to a time, rounded up so the time itself is inside the range.</summary>
-    private static int SecondsBack(DateTime now, DateTime at)
-        => (int)Math.Min(int.MaxValue, Math.Max(0, Math.Ceiling((now - at).TotalSeconds)));
-
     private async Task<GraylogStream> ResolveStreamAsync(string text, CancellationToken cancellationToken)
     {
         var streams = await graylog.GetStreamsAsync(cancellationToken).ConfigureAwait(false);
@@ -160,15 +122,6 @@ public sealed class LogSearch(ILibreNmsClient client, IGraylogApi graylog, Devic
                 partial.Count == 0 ? "No Graylog stream has that title or ID." : $"{partial.Count} Graylog streams match. Use the full title or the ID.",
                 new { streams = (partial.Count == 0 ? streams : partial).Take(20).Select(s => new { id = s.Id, title = s.Title }).ToList() });
     }
-
-    /// <summary>
-    /// From since up to, not including, until - as the count has it - unless
-    /// the window ends now. A message without a timestamp is kept: Graylog
-    /// matched it for the window it was asked about.
-    /// </summary>
-    private static bool InWindow(GraylogMessage message, TimeWindow window, bool endsNow)
-        => message.Timestamp is not { } at
-           || (at.UtcDateTime >= window.Since && (endsNow || at.UtcDateTime < window.Until));
 
     private IReadOnlyList<LogTopValue>? Top(IReadOnlyList<GraylogMessage> read, Func<GraylogMessage, string?> value)
     {

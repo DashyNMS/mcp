@@ -1,0 +1,13 @@
+{
+  "package": "microsoft.extensions.dependencyinjection.abstractions/10.0.16",
+  "packageSha256": "21dad509c3aadc685fbc2582c0025cd47b8e8aac3e22298c427b6a88e8713b9a",
+  "upstreamRepository": "https://github.com/dotnet/dotnet",
+  "upstreamRevision": "70751fcf866e05a69b085a8d9e233b5da81aef80",
+  "files": {
+    "LICENSE.TXT": {
+      "url": "https://raw.githubusercontent.com/dotnet/dotnet/70751fcf866e05a69b085a8d9e233b5da81aef80/src/runtime/LICENSE.TXT",
+      "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+      "role": "licence"
+    }
+  }
+}
