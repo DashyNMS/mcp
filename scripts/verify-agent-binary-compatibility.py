@@ -49,5 +49,10 @@ Console.WriteLine("Pre-move DeviceResolver and nested Candidate resolve through 
         if not current.is_file():
             raise SystemExit(f'Build the current solution first: missing {current}')
         shutil.copy2(current, output / current.name)
+    # Core too, as a host updating Shared takes the Core it needs: the baseline's may be older.
+    core = next(ROOT.glob('tests/*/bin/Release/net10.0/DesktopNMS.Core.dll'), None)
+    if core is None:
+        raise SystemExit('Build the current solution first: missing DesktopNMS.Core.dll')
+    shutil.copy2(core, output / core.name)
     # Deliberately execute the DLL: dotnet run would rebuild against the old projects.
     subprocess.run(['dotnet', str(output / 'Consumer.dll')], cwd=output, check=True)
