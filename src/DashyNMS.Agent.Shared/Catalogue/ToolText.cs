@@ -546,7 +546,7 @@ public static class ToolText
         public const string Description =
             "Everything that changed on a device in a window of time, from every source configured: the LibreNMS timeline (as device_events, up to 30 entries), " +
             "the config diff for the newest Unimus backup that began inside the window, against the one before it (secrets redacted, long diffs cut), " +
-            "and how many Graylog messages it sent, with up to 10 of the newest. Use it when something broke and the question is why. " +
+            "and how many Graylog messages it sent, with up to 10 of the newest (the oldest, for a busy window long past, as the summary says). Use it when something broke and the question is why. " +
             WindowHelp +
             " Graylog is counted over the window itself, even one that ended in the past. Each source says when it isn't configured or couldn't be reached.";
 

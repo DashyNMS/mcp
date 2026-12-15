@@ -1,0 +1,13 @@
+{
+  "package": "microsoft.extensions.logging.abstractions/10.0.16",
+  "packageSha256": "9723ec98158c42bdaded0c849fd3549e8aad48333ec001c46b0d133f8b06f4e4",
+  "upstreamRepository": "https://github.com/dotnet/dotnet",
+  "upstreamRevision": "70751fcf866e05a69b085a8d9e233b5da81aef80",
+  "files": {
+    "LICENSE.TXT": {
+      "url": "https://raw.githubusercontent.com/dotnet/dotnet/70751fcf866e05a69b085a8d9e233b5da81aef80/src/runtime/LICENSE.TXT",
+      "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+      "role": "licence"
+    }
+  }
+}

@@ -856,8 +856,8 @@ known severity or a known empty open set by host formatters.
 
 `WhatChanged` accepts the host's Unimus and Graylog clients, which may be
 unconfigured. It preserves config text full/summary/off policy and private-key
-redaction, and its Graylog count retains the existing restriction to windows
-ending now. `HostEventLookups` maps errors to fixed codes or source notices,
+redaction, and its Graylog count covers the requested window, including one
+that ended in the past, with Core's window rules. `HostEventLookups` maps errors to fixed codes or source notices,
 cancels pending waits on disposal and refuses later cached reads. No client,
 credential or environment configuration is created by the shared operations.
 

@@ -173,6 +173,44 @@ public sealed class Batch1ToolTests
     }
 
     [Fact]
+    public async Task What_changed_skips_graylog_for_a_past_window_under_a_second()
+    {
+        var graylog = NSubstitute.Substitute.For<DesktopNMS.Core.Api.IGraylogApi>();
+        graylog.IsConfigured.Returns(true);
+        var unimus = NSubstitute.Substitute.For<DesktopNMS.Core.Api.IUnimusApi>();
+        var tools = new EventTools(_nms.Client, unimus, graylog, new DashyNMS.Agent.Devices.UnimusDirectory(unimus, _nms.Options, _nms.Time), _nms.Resolver, _nms.Timeline, _nms.Runner, _nms.Options, _nms.Time);
+
+        var root = FakeLibreNms.Parse(await tools.WhatChanged("core-sw1", since: "2026-10-16T00:00:00.100Z", until: "2026-10-16T00:00:00.200Z", cancellationToken: CancellationToken.None));
+
+        Assert.StartsWith("Graylog counts in whole seconds", root.GetProperty("data").GetProperty("graylog").GetProperty("skipped").GetString(), StringComparison.Ordinal);
+        await graylog.DidNotReceiveWithAnyArgs().SearchAsync(default!, default, default, default, default, default, default);
+    }
+
+    [Fact]
+    public async Task What_changed_says_when_a_busy_past_windows_lines_are_its_oldest()
+    {
+        var graylog = NSubstitute.Substitute.For<DesktopNMS.Core.Api.IGraylogApi>();
+        graylog.IsConfigured.Returns(true);
+        var until = new DateTime(2026, 10, 16, 6, 0, 0, DateTimeKind.Utc);
+        var untilBack = (int)Math.Ceiling((FakeLibreNms.Now.UtcDateTime - until).TotalSeconds);
+
+        // More than Graylog pages to after the window's end, so its oldest are read.
+        graylog.SearchAsync(default!, default, default, default, default, default, default).ReturnsForAnyArgs(call => new DesktopNMS.Core.Models.GraylogSearchResult
+        {
+            TotalResults = (int)call[1] > untilBack ? 20_005 : 20_000,
+            Messages = (int)call[2] > 1 ? [new DesktopNMS.Core.Models.GraylogMessageEnvelope()] : [],
+        });
+        var unimus = NSubstitute.Substitute.For<DesktopNMS.Core.Api.IUnimusApi>();
+        var tools = new EventTools(_nms.Client, unimus, graylog, new DashyNMS.Agent.Devices.UnimusDirectory(unimus, _nms.Options, _nms.Time), _nms.Resolver, _nms.Timeline, _nms.Runner, _nms.Options, _nms.Time);
+
+        var root = FakeLibreNms.Parse(await tools.WhatChanged("core-sw1", since: "2026-10-16T00:00:00Z", until: "2026-10-16T06:00:00Z", cancellationToken: CancellationToken.None));
+
+        Assert.Equal(5, root.GetProperty("data").GetProperty("graylog").GetProperty("message_count").GetInt64());
+        Assert.Contains("The lines shown are its oldest in the window", root.GetProperty("summary").GetString(), StringComparison.Ordinal);
+        await graylog.Received(1).SearchAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Is(WhatChanged.MaxLogSamples), Arg.Is(0), Arg.Is<string?>("timestamp:asc"), Arg.Is<string?>(f => f == null), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task What_changed_counts_graylog_for_a_past_window()
     {
         var graylog = NSubstitute.Substitute.For<DesktopNMS.Core.Api.IGraylogApi>();

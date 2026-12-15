@@ -206,6 +206,14 @@ public sealed class WhatChanged(ILibreNmsClient client, IUnimusApi unimus, IGray
 
         var now = time.GetUtcNow().UtcDateTime;
 
+        // Graylog's ranges are whole seconds back from now, so a past window shorter
+        // than a second can't be counted: say so rather than report a measured zero.
+        if (window.Span < TimeSpan.FromSeconds(1) && window.Until < now - GraylogWindowSearch.NowSlack)
+        {
+            return (new GraylogChangeData { Configured = true, Skipped = "Graylog counts in whole seconds, so a window in the past must be at least a second long." },
+                "Graylog isn't counted for a window under a second long.");
+        }
+
         // A switch often logs from a VLAN interface rather than the address
         // LibreNMS polls it on, hence "match any address" (see LogTools).
         var addresses = await Sources.TryAsync(
@@ -231,8 +239,10 @@ public sealed class WhatChanged(ILibreNmsClient client, IUnimusApi unimus, IGray
             .Select(m => new ChangeLogLine(Clean(Field(m, "timestamp")), Clean(m.Source), Clean(Field(m, "level")), Clean(m.Text)))
             .ToList();
 
+        // A busy window long past can only be read from its oldest end: the sample says which it is.
+        var oldest = !result.NewestRead && samples.Count > 0 ? " The lines shown are its oldest in the window: the newest are past the furthest Graylog pages to." : string.Empty;
         return (new GraylogChangeData { Configured = true, MessageCount = result.Count, LogLines = samples },
-            $"Graylog has {DeviceHealth.Count((int)Math.Min(result.Count, int.MaxValue), "message")} from it.");
+            $"Graylog has {DeviceHealth.Count((int)Math.Min(result.Count, int.MaxValue), "message")} from it.{oldest}");
     }
 
     private static string? Field(GraylogMessage message, string name)
