@@ -46,7 +46,7 @@ It doesn't read your network, so it's the one tool that needs no LibreNMS. Each 
 
 | Tool | What it answers | Needs |
 | --- | --- | --- |
-| `what_changed` | Events, alerts, config changes and messages around a time, including a time in the past | |
+| `what_changed` | Events, alerts, config changes and messages around a time. Graylog messages are counted for the window asked about, even one in the past | |
 | `search_logs` | Log messages | Graylog |
 | `config_backup` | A device's configuration backup | Unimus |
 | `config_diff` | What changed between two backups | Unimus |

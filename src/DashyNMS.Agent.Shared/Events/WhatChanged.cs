@@ -206,11 +206,12 @@ public sealed class WhatChanged(ILibreNmsClient client, IUnimusApi unimus, IGray
 
         var now = time.GetUtcNow().UtcDateTime;
 
-        // Graylog's ranges are whole seconds back from now, so a past window shorter
-        // than a second can't be counted: say so rather than report a measured zero.
-        if (window.Span < TimeSpan.FromSeconds(1) && window.Until < now - GraylogWindowSearch.NowSlack)
+        // Graylog's ranges are whole seconds back from now, so a window shorter than a
+        // second can't be counted: in the past it would read as zero, and near now as
+        // running on to now. Say so rather than report either.
+        if (window.Span < TimeSpan.FromSeconds(1))
         {
-            return (new GraylogChangeData { Configured = true, Skipped = "Graylog counts in whole seconds, so a window in the past must be at least a second long." },
+            return (new GraylogChangeData { Configured = true, Skipped = "Graylog counts in whole seconds, so the window must be at least a second long." },
                 "Graylog isn't counted for a window under a second long.");
         }
 

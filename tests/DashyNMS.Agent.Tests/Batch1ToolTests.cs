@@ -187,6 +187,21 @@ public sealed class Batch1ToolTests
     }
 
     [Fact]
+    public async Task What_changed_skips_graylog_for_a_window_under_a_second_ending_now()
+    {
+        var graylog = NSubstitute.Substitute.For<DesktopNMS.Core.Api.IGraylogApi>();
+        graylog.IsConfigured.Returns(true);
+        var unimus = NSubstitute.Substitute.For<DesktopNMS.Core.Api.IUnimusApi>();
+        var tools = new EventTools(_nms.Client, unimus, graylog, new DashyNMS.Agent.Devices.UnimusDirectory(unimus, _nms.Options, _nms.Time), _nms.Resolver, _nms.Timeline, _nms.Runner, _nms.Options, _nms.Time);
+        var until = FakeLibreNms.Now.UtcDateTime.AddSeconds(-30);
+
+        var root = FakeLibreNms.Parse(await tools.WhatChanged("core-sw1", since: until.AddMilliseconds(-500).ToString("O"), until: until.ToString("O"), cancellationToken: CancellationToken.None));
+
+        Assert.StartsWith("Graylog counts in whole seconds", root.GetProperty("data").GetProperty("graylog").GetProperty("skipped").GetString(), StringComparison.Ordinal);
+        await graylog.DidNotReceiveWithAnyArgs().SearchAsync(default!, default, default, default, default, default, default);
+    }
+
+    [Fact]
     public async Task What_changed_says_when_a_busy_past_windows_lines_are_its_oldest()
     {
         var graylog = NSubstitute.Substitute.For<DesktopNMS.Core.Api.IGraylogApi>();
