@@ -526,6 +526,21 @@ are unchanged. The package records source commit
 Licence evidence is regenerated from that package and commit; the MIT terms and
 copyright are unchanged.
 
+The move to `2.1.0-edge.24` (#222) pins both the standalone server and Shared's
+minimum to the Core edge package with the shared log-window rules
+(`DashyNMS/core#172`), and aligns all four `shared-checks.yml` entries on it.
+Shared's `LogReads`, `DeviceTimeline.ReadBackAsync`, `AlertLogKinds` and
+`LogSearch` now use Core's `LogWindowReader`, `AlertLogChanges` and
+`GraylogWindowSearch`, and `what_changed` counts Graylog for past windows.
+Core 2.1 targets .NET 10 and changes `IDashboardLayoutService`, which MCP does
+not implement; MCP builds unchanged against it. A host on Core 2.0 must move to
+2.1 before taking a Shared package built from this pin. The package records
+source commit `f144812b4ea92bda5ce28995ad5e6af984296b87`, matching the successful
+[Core edge build](https://github.com/DashyNMS/core/actions/runs/49555506553).
+Its licence evidence was written by hand from the restored package and that
+commit (#224); the MIT terms and copyright are unchanged. Core 2.1 also brings
+`Microsoft.Extensions.*.Abstractions` 10.0.16, with evidence fetched as usual.
+
 #### Publication
 
 Every channel builds and smoke-tests the multi-platform image into an OCI archive
