@@ -24,7 +24,7 @@ Ask "What's alerting right now?", "How is the core switch doing?" or "What chang
   <img src="docs/images/chat-alerts.svg" width="560" alt="An example conversation. Asked what's alerting right now, the assistant calls active_alerts, lists three critical alerts on edge-rtr-02, ups-dc-a and fw-01, and suggests checking the UPS first. The next question asks what changed on fw-01 before the BGP drop.">
 </p>
 
-DashyNMS MCP is a [Model Context Protocol](https://modelcontextprotocol.io) server. It uses the same LibreNMS, Unimus and Graylog code as [DashyNMS desktop](https://github.com/DashyNMS/desktop) and [DashyNMS Mobile](https://github.com/DashyNMS/mobile), so all three work out health, alerts and neighbours the same way.
+DashyNMS MCP is a [Model Context Protocol](https://modelcontextprotocol.io) server. It uses the same LibreNMS, Unimus and Graylog code as [DashyNMS desktop](https://github.com/DashyNMS/desktop) and [DashyNMS Mobile](https://github.com/DashyNMS/mobile) ([App Store](https://apps.apple.com/app/dashynms/id6761732613)), so all three work out health, alerts and neighbours the same way.
 
 Version 2.0 has the features of desktop and mobile 2.0, and later versions will follow theirs. The [milestones](https://github.com/DashyNMS/mcp/milestones) show what's next.
 
