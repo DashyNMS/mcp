@@ -16,7 +16,7 @@
 #
 # Base images are pinned by digest (the multi-arch index, so every platform
 # still resolves) and kept current by Dependabot.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 ARG TARGETARCH
 WORKDIR /src
 # Build-stage legal evidence collector; cached independently of source.
@@ -57,7 +57,7 @@ RUN mkdir /data
 
 # Ubuntu chiseled: the .NET and ASP.NET Core runtimes (the HTTP transport) and
 # CA certificates, no shell or package manager, and a non-root user by default.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled@sha256:2721816bf06e13da5a162a9e3ee759ae475697f75730e25cca647976034896e0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled@sha256:b0d2fb5222beaf8dd6501192a8cafbef42a04fcfcc72602ecd4c4e756aacc2fb
 WORKDIR /app
 LABEL org.opencontainers.image.licenses="MIT" \
       net.dashynms.license.scope="MIT applies to DashyNMS project-owned material only; dependencies and base layers retain their own licences. See /app/NOTICES.md."
