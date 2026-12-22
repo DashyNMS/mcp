@@ -113,6 +113,9 @@ public sealed partial class FirmwareVulnerabilities(IAdvisorySource source, Devi
     private const int MaxDescription = 300;
     private const int MaxSources = 3;
 
+    /// <summary>A longer link is left out: one row must always fit a reply, and a cut link goes nowhere.</summary>
+    private const int MaxLink = 500;
+
     internal const string OffSummary =
         "Vulnerability checks are off for this connection, so no firmware has been compared. That isn't the same as finding none.";
 
@@ -347,7 +350,7 @@ public sealed partial class FirmwareVulnerabilities(IAdvisorySource source, Devi
     }
 
     private static bool IsWebAddress(string link)
-        => Uri.TryCreate(link, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+        => link.Length <= MaxLink && Uri.TryCreate(link, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
 
     private static string? ParseCve(string? text)
     {

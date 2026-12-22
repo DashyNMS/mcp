@@ -28,7 +28,7 @@ public sealed class HostFirmwareVulnerabilitiesTests
     private static DeviceAdvisory Cve(string id, double? score, bool exploited = false, AdvisoryApplicability match = AdvisoryApplicability.PotentialMatch, string? summary = "Synthetic advisory.")
         => new(id, summary, new(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc), new(2026, 9, 2, 0, 0, 0, DateTimeKind.Utc),
             score is { } value ? [new AdvisoryScore("3.1", value, null)] : [], exploited ? new AdvisoryKev(new(2026, 9, 3), Checked, Checked) : null,
-            ["https://nvd.nist.gov/vuln/detail/" + id, "javascript:alert(1)"], match,
+            ["https://nvd.nist.gov/vuln/detail/" + id, "javascript:alert(1)", "https://example.net/" + new string('x', 600)], match,
             [new("cpe:2.3:o:cisco:nx-os:*:*:*:*:*:*:*:*", @"7.0\(3\)I7\(7\)", null, null, "7.0(3)I7(10)")],
             match == AdvisoryApplicability.Unresolved ? "The hardware model isn't known." : null);
 
