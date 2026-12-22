@@ -181,9 +181,9 @@ public sealed class HostFirmwareVulnerabilitiesTests
     [Fact]
     public async Task Advisory_and_device_text_is_redacted_and_stays_out_of_the_summary()
     {
-        const string secret = "password=Sup3rSecretValue";
-        var device = Device(1, "edge-1.example.net", "7.0(3)I7(8) " + secret);
-        var result = await Ask(Snapshot(Result(1, DeviceAdvisoryStatus.PotentialMatches, Cve("CVE-2026-1001", 9.8, summary: secret + new string('x', 400)))), new(), device);
+        const string text = "password=Sup3rSecretValue";
+        var device = Device(1, "edge-1.example.net", "7.0(3)I7(8) " + text);
+        var result = await Ask(Snapshot(Result(1, DeviceAdvisoryStatus.PotentialMatches, Cve("CVE-2026-1001", 9.8, summary: text + new string('x', 400)))), new(), device);
 
         Assert.DoesNotContain("Sup3rSecretValue", JsonSerializer.Serialize(result), StringComparison.Ordinal);
         Assert.True(result.Data.Vulnerabilities![0].Description!.Length <= 301);
