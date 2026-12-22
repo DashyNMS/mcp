@@ -2,8 +2,10 @@ using DashyNMS.Agent.Redaction;
 using DashyNMS.Agent.Summaries;
 using DesktopNMS.Core.Alerting;
 using DesktopNMS.Core.Api;
+using DesktopNMS.Core.Configuration;
 using DesktopNMS.Core.Devices;
 using DesktopNMS.Core.Models;
+using DesktopNMS.Core.Sensors;
 
 namespace DashyNMS.Agent.Devices;
 
@@ -23,10 +25,32 @@ public sealed record VrfDetail(string? Name, string? RouteDistinguisher, string?
 public sealed record RoutingDetails(IReadOnlyList<BgpDetail> BgpSessions, IReadOnlyList<OspfDetail> OspfNeighbours, IReadOnlyList<VrfDetail> Vrfs);
 public sealed record AvailabilityDetail(string Over, double Percent);
 public sealed record AddressDetail(string Address, string Family, string? Port);
+
+/// <summary>One of a module's readings, judged as device_sensors judges it.</summary>
+/// <param name="Lane">The lane it measures, on a module with several.</param>
+/// <param name="Optical">For optical power only.</param>
+public sealed record TransceiverReadingDetail(SensorReading Reading, int? Lane, OpticalFacts? Optical);
+
+/// <summary>A pluggable module, joined to its port and readings by LibreNMS's own ids, never by name (#221).</summary>
+/// <param name="Port">The port's name; null with a <paramref name="PortId"/> when the port couldn't be found.</param>
+/// <param name="Lanes">How many lanes the module has.</param>
+/// <param name="Ddm">Whether it supports diagnostics; null when the device doesn't say, which isn't "no".</param>
+/// <param name="Readings">Null when they couldn't be read or placed, empty when LibreNMS has none.</param>
+/// <param name="ReadingsAmbiguous">True when several modules share this one's index, so their readings are under unmatched_readings.</param>
+public sealed record TransceiverDetail(int? PortId, string? Port, string? PortAlias, string? Type, string? Vendor, string? Model, string? Serial,
+    string? Connector, string? Cable, int? WavelengthNm, int? ReachM, int? Lanes, bool? Ddm,
+    IReadOnlyList<TransceiverReadingDetail>? Readings, bool? ReadingsAmbiguous);
+
+/// <param name="ModulesWithProblems">Modules with a reading in warning or critical, on every page; null when readings couldn't be read.</param>
+/// <param name="UnmatchedReadings">Transceiver readings no single module claims, so none is lost or pinned on the wrong module.</param>
+/// <param name="None">Why there's no module list.</param>
+public sealed record TransceiverDetails(IReadOnlyList<TransceiverDetail>? Modules, int? ModulesWithProblems,
+    IReadOnlyList<TransceiverReadingDetail>? UnmatchedReadings, string? None);
 public sealed record DeviceDetailsData
 {
     public required DeviceBrief Device { get; init; }
     public IReadOnlyList<InventoryDetail>? Inventory { get; init; }
+    public TransceiverDetails? Transceivers { get; init; }
     public IReadOnlyList<VlanDetail>? Vlans { get; init; }
     public IReadOnlyList<FdbDetail>? Fdb { get; init; }
     public IReadOnlyList<ArpDetail>? Arp { get; init; }
@@ -39,25 +63,85 @@ public sealed record DeviceDetailsData
     public IReadOnlyList<Unavailable>? Unavailable { get; init; }
 }
 public sealed record DeviceDetailsResult(string Summary, DeviceDetailsData Data, IReadOnlyList<string> ReturnedSections,
-    IReadOnlyDictionary<string, int> SectionTotals);
+    IReadOnlyDictionary<string, int> SectionTotals)
+{
+    /// <summary>
+    /// The same answer with half the rows and pages that say where they go on, for a host with a size limit:
+    /// modules are long, and one cut off the end would read as not being there. The same instance without the
+    /// transceivers section, or when there's nothing left to halve.
+    /// </summary>
+    public DeviceDetailsResult Shorter()
+    {
+        if (Data.Transceivers is not { } optics)
+        {
+            return this;
+        }
+
+        var keep = new[]
+        {
+            optics.Modules?.Count, optics.UnmatchedReadings?.Count, Data.Inventory?.Count, Data.Vlans?.Count,
+            Data.Fdb?.Count, Data.Arp?.Count, Data.Wireless?.Count, Data.Addresses?.Count,
+        }.Max() / 2 ?? 0;
+        if (keep == 0)
+        {
+            return this;
+        }
+
+        // Every list is cut to one length: the next page's offset is shared, so a longer one would have
+        // its rows repeated and a shorter one's would be skipped.
+        var pages = Data.Pages?.ToDictionary() ?? [];
+        IReadOnlyList<T>? Cut<T>(string section, IReadOnlyList<T>? rows)
+        {
+            if (rows is null || rows.Count <= keep)
+            {
+                return rows;
+            }
+
+            var offset = pages.GetValueOrDefault(section)?.Offset ?? 0;
+            pages[section] = new PageInfo(offset, keep, keep, SectionTotals[section], offset + keep);
+            return rows.Take(keep).ToList();
+        }
+
+        var data = Data with
+        {
+            Transceivers = optics with
+            {
+                Modules = Cut("transceivers", optics.Modules),
+                UnmatchedReadings = Cut("unmatched_readings", optics.UnmatchedReadings),
+            },
+            Inventory = Cut("inventory", Data.Inventory),
+            Vlans = Cut("vlans", Data.Vlans),
+            Fdb = Cut("fdb", Data.Fdb),
+            Arp = Cut("arp", Data.Arp),
+            Wireless = Cut("wireless", Data.Wireless),
+            Addresses = Cut("addresses", Data.Addresses),
+        };
+        data = data with { Pages = pages };
+        return this with { Data = data, Summary = DeviceDetails.Summarise(ReturnedSections, data) };
+    }
+}
 
 /// <summary>Typed device detail sections with MCP's section selection and paging.</summary>
 /// <remarks>Use HostDeviceDetails for fixed failures and connection retirement.</remarks>
-public sealed class DeviceDetails(ILibreNmsClient client, SensorSource sensorSource, DeviceDirectory directory, Redactor redactor)
+/// <param name="options">The host's sensor thresholds, for transceiver readings; Core's defaults when omitted.</param>
+public sealed class DeviceDetails(ILibreNmsClient client, SensorSource sensorSource, DeviceDirectory directory, Redactor redactor, AgentOptions? options = null)
 {
+    private readonly AppSettings settings = (options ?? new AgentOptions()).SensorSettings();
+
     public const int DefaultRows = 50;
     public const int MaxRows = 200;
-    public static readonly IReadOnlyList<string> AllSections = ["inventory", "vlans", "fdb", "arp", "poe", "wireless", "routing", "availability", "addresses"];
+    public static readonly IReadOnlyList<string> AllSections = ["inventory", "transceivers", "vlans", "fdb", "arp", "poe", "wireless", "routing", "availability", "addresses"];
     public static readonly IReadOnlyList<string> DefaultSections = ["inventory", "vlans", "poe", "wireless", "routing", "availability", "addresses"];
 
-    public static DeviceDetails Create(ILibreNmsClient client, ILibreNmsTransport transport, TimeProvider time)
+    public static DeviceDetails Create(ILibreNmsClient client, ILibreNmsTransport transport, TimeProvider time,
+        AgentOptions? options = null, SensorDefinitionStore? definitions = null)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(transport);
         ArgumentNullException.ThrowIfNull(time);
         var directory = new DeviceDirectory(client, time);
         var fleet = new FleetCache(client, time);
-        return new(client, new SensorSource(fleet.GetSensorsAsync, transport, time, devices: directory), directory, new Redactor());
+        return new(client, new SensorSource(fleet.GetSensorsAsync, transport, time, definitions, directory), directory, new Redactor(), options);
     }
 
     public async Task<DeviceDetailsResult> ReadAsync(DeviceDetailsRequest request, CancellationToken cancellationToken = default)
@@ -77,14 +161,15 @@ public sealed class DeviceDetails(ILibreNmsClient client, SensorSource sensorSou
         var id = device.DeviceId;
 
         bool Wants(string s) => sections.Contains(s);
-        var needsPorts = Wants("vlans") || Wants("fdb") || Wants("arp") || Wants("addresses") || Wants("routing");
+        var needsPorts = Wants("vlans") || Wants("fdb") || Wants("arp") || Wants("addresses") || Wants("routing") || Wants("transceivers");
 
         var ports = needsPorts ? Sources.TryAsync(() => client.Ports.ListForDeviceAsync(id, cancellationToken), cancellationToken) : null;
         var vlans = Wants("vlans") ? Sources.TryAsync(() => client.Vlans.ListAsync(cancellationToken), cancellationToken) : null;
         var inventory = Wants("inventory") ? Sources.TryAsync(() => client.Devices.GetInventoryAsync(id, cancellationToken), cancellationToken) : null;
+        var transceivers = Wants("transceivers") ? Sources.TryAsync(() => client.Devices.GetTransceiversAsync(id, cancellationToken), cancellationToken) : null;
         var fdb = Wants("fdb") ? Sources.TryAsync(() => client.Fdb.ListForDeviceAsync(id, cancellationToken), cancellationToken) : null;
         var arp = Wants("arp") ? Sources.TryAsync(() => client.Arp.ListForDeviceAsync(id, cancellationToken), cancellationToken) : null;
-        var sensors = Wants("poe") ? Sources.TryAsync(() => sensorSource.GetForDeviceAsync(id, cancellationToken), cancellationToken) : null;
+        var sensors = Wants("poe") || Wants("transceivers") ? Sources.TryAsync(() => sensorSource.GetForDeviceAsync(id, cancellationToken), cancellationToken) : null;
         var wireless = Wants("wireless") ? Sources.TryAsync(() => client.Devices.GetWirelessSensorsAsync(id, cancellationToken), cancellationToken) : null;
         var bgp = Wants("routing") ? Sources.TryAsync(() => client.Routing.ListBgpSessionsAsync(id, cancellationToken), cancellationToken) : null;
         var ospf = Wants("routing") ? Sources.TryAsync(() => client.Routing.ListOspfNeighboursAsync(id, cancellationToken), cancellationToken) : null;
@@ -93,7 +178,7 @@ public sealed class DeviceDetails(ILibreNmsClient client, SensorSource sensorSou
         var availability = Wants("availability") ? Sources.TryAsync(() => client.Devices.GetAvailabilityAsync(id, cancellationToken), cancellationToken) : null;
         var addresses = Wants("addresses") ? Sources.TryAsync(() => client.Ports.ListIpAddressesAsync(id, cancellationToken), cancellationToken) : null;
 
-        await Task.WhenAll(new Task?[] { ports, vlans, inventory, fdb, arp, sensors, wireless, bgp, ospf, ospf3, vrfs, availability, addresses }.Where(t => t is not null)!).ConfigureAwait(false);
+        await Task.WhenAll(new Task?[] { ports, vlans, inventory, transceivers, fdb, arp, sensors, wireless, bgp, ospf, ospf3, vrfs, availability, addresses }.Where(t => t is not null)!).ConfigureAwait(false);
 
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -149,6 +234,16 @@ public sealed class DeviceDetails(ILibreNmsClient client, SensorSource sensorSou
                     Blank(e.Model), Blank(e.Serial), Blank(e.Manufacturer), Blank(e.HardwareRev), Blank(e.FirmwareRev), Blank(e.SoftwareRev),
                     e.IsFieldReplaceable ? true : null)).ToList()) };
         }
+        if (transceivers is not null)
+        {
+            var modules = Use(transceivers, "transceivers");
+            var readings = Use(sensors, "transceiver readings");
+            if (transceivers.Result.Error is null)
+            {
+                data = data with { Transceivers = Transceivers(id, modules, readings, portList,
+                    rows => Paged("transceivers", rows), rows => Paged("unmatched_readings", rows)) };
+            }
+        }
         if (Wants("vlans") && vlans is not null && vlans.Result.Error is null)
             data = data with { Vlans = Paged("vlans", vlanList.OrderBy(v => v.VlanNumber).Select(v => new VlanDetail(v.VlanNumber, Clean(v.VlanName),
                 portList.Where(p => p.Vlans.Any(m => m.Vlan == v.VlanNumber && m.Untagged) || (p.Vlans.Count == 0 && p.IfVlan == v.VlanNumber)).Select(p => Clean(portName[p.PortId])).ToList(),
@@ -166,7 +261,7 @@ public sealed class DeviceDetails(ILibreNmsClient client, SensorSource sensorSou
         if (Use(arp, "arp") is { } arpEntries)
             data = data with { Arp = Paged("arp", arpEntries.OrderBy(a => a.Ipv4Address, StringComparer.Ordinal)
                 .Select(a => new ArpDetail(Clean(a.Ipv4Address), Clean(MacText(a.MacAddress)), Clean(portName.GetValueOrDefault(a.PortId)))).ToList()) };
-        if (Use(sensors, "poe") is { } allSensors)
+        if (Wants("poe") && Use(sensors, "poe") is { } allSensors)
         {
             var poe = PoeBudget.FromSensors(allSensors);
             data = data with { Poe = poe.HasAny
@@ -207,17 +302,55 @@ public sealed class DeviceDetails(ILibreNmsClient client, SensorSource sensorSou
         data = data with { Pages = pages.Count > 0 ? pages : null, Unavailable = unavailable.Count > 0 ? unavailable : null };
         bool Returned(string section) => section switch
         {
-            "inventory" => data.Inventory is not null, "vlans" => data.Vlans is not null, "fdb" => data.Fdb is not null,
+            "inventory" => data.Inventory is not null, "transceivers" => data.Transceivers is not null, "vlans" => data.Vlans is not null, "fdb" => data.Fdb is not null,
             "arp" => data.Arp is not null, "poe" => data.Poe is not null, "wireless" => data.Wireless is not null,
             "routing" => data.Routing is not null, "availability" => data.Availability is not null, "addresses" => data.Addresses is not null,
             _ => false,
         };
         var returned = sections.Where(Returned).ToList();
-        var nextOffset = pages.Values.Where(p => p.NextOffset is not null).Select(p => p.NextOffset).Min();
-        var summary = $"{DeviceHealth.Count(returned.Count, "section")}: {string.Join(", ", returned)}" +
-            (unavailable.Count > 0 ? $"; {DeviceHealth.Count(unavailable.Count, "part")} couldn't be read" : string.Empty) +
+        return new(Summarise(returned, data), data, returned, totals);
+    }
+
+    internal static string Summarise(IReadOnlyCollection<string> returned, DeviceDetailsData data)
+    {
+        var nextOffset = data.Pages?.Values.Where(p => p.NextOffset is not null).Select(p => p.NextOffset).Min();
+        return $"{DeviceHealth.Count(returned.Count, "section")}: {string.Join(", ", returned)}" +
+            (data.Unavailable is { } unavailable ? $"; {DeviceHealth.Count(unavailable.Count, "part")} couldn't be read" : string.Empty) +
             (nextOffset is not null ? $". Some lists continue: pass offset {nextOffset} for more." : ".");
-        return new(summary, data, returned, totals);
+    }
+
+    /// <summary>
+    /// The modules, those with a problem first so a short page starts with what matters, then as LibreNMS
+    /// lists them. Core does the joining (<see cref="TransceiverModules"/>).
+    /// </summary>
+    private TransceiverDetails Transceivers(int deviceId, IReadOnlyList<Transceiver>? modules, IReadOnlyList<Sensor>? sensors,
+        IReadOnlyList<Port> ports, Func<IReadOnlyList<TransceiverDetail>, IReadOnlyList<TransceiverDetail>> pageModules,
+        Func<IReadOnlyList<TransceiverReadingDetail>, IReadOnlyList<TransceiverReadingDetail>> pageReadings)
+    {
+        var match = TransceiverModules.Match(deviceId, modules ?? [], sensors ?? [], ports);
+        var rows = match.Modules.Select(module =>
+        {
+            var ambiguous = module.Transceiver.EntityPhysicalIndex is { } index && match.AmbiguousIndices.Contains(index);
+            return new TransceiverDetail(module.Transceiver.PortId, Clean(module.Port?.IfName ?? module.Port?.IfDescr), Clean(module.Port?.IfAlias),
+                Clean(module.Transceiver.Type), Clean(module.Transceiver.Vendor), Clean(module.Transceiver.Model), Clean(module.Transceiver.Serial),
+                Clean(module.Transceiver.Connector), Clean(module.Transceiver.Cable), module.Transceiver.Wavelength, module.Transceiver.Distance,
+                module.Transceiver.Channels, module.Transceiver.Ddm,
+                sensors is null || ambiguous ? null : module.Readings.Select(Reading).ToList(), ambiguous ? true : null);
+        }).ToList();
+        bool HasProblem(TransceiverDetail module) => module.Readings?.Any(r => r.Reading.State is "critical" or "warning") == true;
+        int Worst(TransceiverDetail module) => HasProblem(module) ? module.Readings!.Min(r => r.Reading.Rank) : int.MaxValue;
+        return new TransceiverDetails(
+            modules is null ? null : pageModules(rows.OrderBy(Worst).ToList()),
+            modules is null || sensors is null ? null : rows.Count(HasProblem),
+            match.Unmatched.Count == 0 ? null : pageReadings(match.Unmatched.Select(Reading).OrderBy(r => r.Reading.Rank).ToList()),
+            modules is null ? "This LibreNMS server doesn't list transceivers: that needs LibreNMS 26.12 or later. Its inventory section may still show them." : null);
+    }
+
+    private TransceiverReadingDetail Reading(TransceiverReading reading)
+    {
+        var judged = SensorReading.From(reading.Sensor, settings);
+        return new(judged with { Type = redactor.Redact(judged.Type), Description = Clean(judged.Description), StateLabel = Clean(judged.StateLabel) },
+            reading.Lane, OpticalFacts.From(reading.Sensor, settings));
     }
 
     internal static HashSet<string> ParseSections(string[]? requested)
@@ -235,6 +368,7 @@ public sealed class DeviceDetails(ILibreNmsClient client, SensorSource sensorSou
             {
                 "all" => null,
                 "mac" or "macs" or "mac_table" or "cam" => "fdb",
+                "transceiver" or "optic" or "optics" or "sfp" or "sfps" => "transceivers",
                 "vlan" => "vlans",
                 "bgp" or "ospf" or "vrf" or "vrfs" => "routing",
                 "address" or "ip" or "ips" => "addresses",

@@ -90,7 +90,7 @@ public sealed class LogSearch(ILibreNmsClient client, IGraylogApi graylog, Devic
             device is null ? null : DeviceBrief.FromSummary(DeviceSummary.Redacted(device, options, redactor)),
             level is { } l ? GraylogQuery.LevelText(l) + " or more severe" : null, Clean(stream?.Title), window.Since, window.Until),
             count, count == 0 ? null : overTime,
-            read.Count == 0 ? null : read.Count >= count ? "every message in the window" : $"the {(newestRead ? "newest" : "oldest")} {Count(read.Count)} of the window's {Count(count)} messages",
+            Coverage(read.Count, count, newestRead),
             read.Count == 0 ? null : new LogTopValues(Top(read, m => m.Source), Top(read, m => Blank(GraylogQuery.LevelText(m.Level))),
                 Top(read, m => Blank(GraylogQuery.FacilityText(m.Facility))), Top(read, m => Blank(m.GetText("application_name")))),
             limit == 0 || lines.Count == 0 ? null : lines,
@@ -104,6 +104,12 @@ public sealed class LogSearch(ILibreNmsClient client, IGraylogApi graylog, Devic
 
         return new(summary, data, read.Count, newestRead, Math.Max(0, count - lines.Count));
     }
+
+    /// <summary>Which of the window's messages were read, in the same words for every tool that reads some; null for none.</summary>
+    internal static string? Coverage(int read, long count, bool newestRead)
+        => read == 0 ? null
+            : read >= count ? "every message in the window"
+            : $"the {(newestRead ? "newest" : "oldest")} {Count(read)} of the window's {Count(count)} messages";
 
     private async Task<GraylogStream> ResolveStreamAsync(string text, CancellationToken cancellationToken)
     {
@@ -137,12 +143,18 @@ public sealed class LogSearch(ILibreNmsClient client, IGraylogApi graylog, Devic
         return top.Count > 0 ? top : null;
     }
 
+    /// <summary>Why a window ending about now can miss its newest messages; null for one that ended earlier.</summary>
+    internal static string? IndexingDelay(DateTime until, DateTime now)
+        => now - until < TimeSpan.FromMinutes(5)
+            ? "Graylog can take a minute or two to index new messages, so the last few minutes may not show yet."
+            : null;
+
     private string WhyNone(string? text, Device? device, int? level, GraylogStream? stream, TimeWindow window, DateTime now)
     {
         var reasons = new List<string>();
-        if (now - window.Until < TimeSpan.FromMinutes(5))
+        if (IndexingDelay(window.Until, now) is { } delay)
         {
-            reasons.Add("Graylog can take a minute or two to index new messages, so the last few minutes may not show yet.");
+            reasons.Add(delay);
         }
 
         if (device is not null)

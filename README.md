@@ -40,11 +40,11 @@ Name a device however you know it: hostname, display name, IP address or LibreNM
 
 - **Find anything.** Search by part of a name, an IP address or a MAC address, or list devices by status, device group or location: "which devices are down at the north site?" The server looks a MAC up in LibreNMS's ARP tables, so you find the router or switch that saw it. *(`find_device`, `list_groups_and_locations`)*
 - **Is it OK?** One answer per device: whether it's up, down, disabled, ignored or not reported, its uptime and maintenance, open alerts, CPU, memory, the fullest storage, and any ports that are down or counting errors. *(`device_health`)*
-- **What's on that port?** Its state, speed, VLANs, traffic, errors and description, and the neighbour LibreNMS sees on it over LLDP or CDP. *(`port_status`)*
-- **Everything else about a device.** Its inventory with models and serials, VLANs with their tagged and untagged ports, MAC and ARP tables, PoE budget, wireless, BGP and OSPF, availability over periods from a day to a year, and its own IP addresses. Ask for only the parts you need. *(`device_details`)*
+- **What's on that port?** Its state, speed, VLANs, traffic, errors, discards and description, and the neighbour LibreNMS sees on it over LLDP or CDP. *(`port_status`)*
+- **Everything else about a device.** Its inventory with models and serials, optical modules with their light levels and limits, VLANs with their tagged and untagged ports, MAC and ARP tables, PoE budget, wireless, BGP and OSPF, availability over periods from a day to a year, and its own IP addresses. Ask for only the parts you need. *(`device_details`)*
 - **What's it connected to?** Every LLDP and CDP neighbour of a device, including ones that report it when it doesn't report them back. *(`device_neighbours`)*
 - **Where is this plugged in?** Follow a MAC or IP address to the switch and edge port it's on, with the port's description, VLAN and state, and the switches in between. The trace skips ports that link to other switches, and if more than one port could be the answer it lists them instead of guessing. *(`trace_endpoint`)*
-- **Show me the graph.** A device's, a port's or a single sensor's LibreNMS graph, as an image in the chat. That covers traffic, CPU, memory, ping, temperatures and the rest, or one temperature or optic on its own scale. Choose a period from the last hour to the last year, or any two times. *(`graph`)*
+- **Show me the graph.** A device's, a port's or a single sensor's LibreNMS graph, as an image in the chat. That covers traffic, CPU, memory, ping, temperatures and the rest, a port's errors, discards or PoE power, or one temperature or optic on its own scale. Choose a period from the last hour to the last year, or any two times. *(`graph`)*
 
 ### The whole network
 

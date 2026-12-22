@@ -22,13 +22,13 @@ The assistant chooses these itself. You need their names to [turn one off](../ho
 | --- | --- |
 | `find_device` | Find by name, address or MAC, or list by status, group or location |
 | `device_health` | Whether a device is all right |
-| `device_details` | Inventory, VLANs, MAC and ARP tables, PoE, wireless, routing and availability |
+| `device_details` | Inventory, optical modules and their light levels, VLANs, MAC and ARP tables, PoE, wireless, routing and availability |
 | `device_sensors` | Temperatures, fans, optical power and the rest |
-| `port_status` | A port's state, speed, VLANs, traffic, errors and neighbour |
+| `port_status` | A port's state, speed, VLANs, traffic, errors, discards and neighbour |
 | `device_neighbours` | What a device is connected to |
 | `trace_endpoint` | Which switch port an address or MAC is on |
 | `device_events` | A device's events, alerts and outages |
-| `graph` | A LibreNMS graph as a picture |
+| `graph` | A LibreNMS graph as a picture, including a port's errors and discards or PoE power |
 
 ## Alerts and rules
 

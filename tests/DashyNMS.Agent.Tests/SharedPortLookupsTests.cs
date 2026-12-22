@@ -46,6 +46,7 @@ public sealed class SharedPortLookupsTests
                 Assert.Equal(101, port.Data.Port.PortId);
                 Assert.Equal(10000, port.Data.Port.SpeedMbps);
                 Assert.Equal(100, port.Data.Port.InMbps);
+                Assert.Equal((300UL, 0UL), (port.Data.Port.Discards!.In!.LastPoll!.Value, port.Data.Port.Discards.Out!.LastPoll!.Value));
                 actual = JsonSerializer.SerializeToElement(port.Data, ToolResult.Json);
                 summary = port.Summary;
                 break;

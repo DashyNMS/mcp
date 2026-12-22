@@ -1,4 +1,5 @@
 using DesktopNMS.Core.Api;
+using DesktopNMS.Core.Sensors;
 
 namespace DashyNMS.Agent.Devices;
 
@@ -12,8 +13,10 @@ public sealed class HostDeviceDetails : IDisposable
     private readonly CancellationTokenSource lifetime = new();
     private HostDeviceDetails(DeviceDetails details) => this.details = details;
 
-    public static HostDeviceDetails Create(ILibreNmsClient client, ILibreNmsTransport transport, TimeProvider time)
-        => new(DeviceDetails.Create(client, transport, time));
+    /// <param name="options">The host's sensor thresholds, captured here; Core's defaults when omitted.</param>
+    public static HostDeviceDetails Create(ILibreNmsClient client, ILibreNmsTransport transport, TimeProvider time,
+        AgentOptions? options = null, SensorDefinitionStore? definitions = null)
+        => new(DeviceDetails.Create(client, transport, time, options, definitions));
 
     public async Task<DeviceDetailsOutcome> ReadAsync(DeviceDetailsRequest request, CancellationToken cancellationToken = default)
     {

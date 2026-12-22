@@ -45,7 +45,7 @@ public sealed class GraphTools(
     /// <summary>The graph types listed with a result, at most - a big chassis has well over a hundred health graphs.</summary>
     public const int MaxTypesListed = 80;
 
-    /// <summary>The port graphs LibreNMS draws for any port, by the short name a model is likely to use.</summary>
+    /// <summary>The port graphs LibreNMS draws, by the short name a model is likely to use.</summary>
     public static readonly IReadOnlyDictionary<string, (string Type, string Description)> PortTypes = DashyNMS.Agent.Graphs.GraphLookup.PortTypes;
 
     /// <summary>
@@ -100,7 +100,7 @@ public sealed class GraphTools(
             summary += " Some graph listings couldn't be read, so the available types are incomplete.";
         var d = result.Data;
         var response = ToolResult.Ok(summary, new GraphData(d.Device, d.Graph, d.Sensor, d.Port, d.OtherTypes, d.AvailableTypes,
-            result.Unavailable.Count > 0 ? result.Unavailable : null), result.Omitted);
+            result.Unavailable.Count > 0 ? result.Unavailable : null, d.NoHistory), result.Omitted);
         return (response, result.Image?.Data);
     }
 
