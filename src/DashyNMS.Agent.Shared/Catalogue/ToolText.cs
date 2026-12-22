@@ -412,6 +412,48 @@ public static class ToolText
         }
     }
 
+    /// <summary><c>firmware_vulnerabilities</c>.</summary>
+    public static class FirmwareVulnerabilities
+    {
+        public const string Name = "firmware_vulnerabilities";
+        public const string Title = "Firmware vulnerabilities";
+        public const string Description =
+            "Which devices run firmware with known vulnerabilities (CVEs), from stored checks of NIST's NVD and CISA's Known Exploited Vulnerabilities " +
+            "list. The only source for any question about vulnerabilities, CVEs or patching. With no arguments: every CVE found, the ones to review first at the top " +
+            "(known exploited, then most severe). With cve: the devices that CVE may affect. With device: that device's CVEs. With coverage_gaps: the devices " +
+            "that couldn't be checked, and why. " +
+            "A potential match means the version is in the published range, not that the feature is in use or the device was compromised; an uncertain one " +
+            "couldn't be settled from the evidence. known_exploited is about the CVE, never these devices. affected_versions is the range NVD published: " +
+            "don't name a fixed version from it. Say how many devices were settled and when, because no match only covers those. " +
+            "It reads stored results and never starts a check. " +
+            "Filter by device group or location. Paged: 10 by default, up to 50.";
+
+        /// <summary>Each parameter's description, named after the parameter.</summary>
+        public static class Args
+        {
+            public const string Device =
+                "Only this device: hostname, display name, IP address or LibreNMS device ID. Leave out for every device.";
+
+            public const string Cve =
+                "Only this CVE, by the full ID the person gave, listing the devices it may affect. Leave out for every CVE.";
+
+            public const string CoverageGaps =
+                "True lists the devices the check couldn't settle, and why, instead of vulnerabilities. Not with cve.";
+
+            public const string Group =
+                "Only devices in this LibreNMS device group (by name; list_groups_and_locations shows them).";
+
+            public const string Location =
+                "Only devices at this location (by name; list_groups_and_locations shows them).";
+
+            public const string Offset =
+                "How many rows to skip, for paging. Start at 0, then use page.next_offset.";
+
+            public const string Limit =
+                "How many rows to return, 1 to 50. Defaults to 10.";
+        }
+    }
+
     /// <summary><c>health_overview</c>.</summary>
     public static class HealthOverview
     {

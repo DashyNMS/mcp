@@ -79,14 +79,14 @@ jobs:
         include:
           # The published Shared minimum and the standalone server's pin.
           - consumer: shared
-            core: 2.1.0-edge.24
+            core: 2.1.0-edge.35
           - consumer: mcp
-            core: 2.1.0-edge.24
+            core: 2.1.0-edge.35
           # Exact host pins for the coordinated mobile and Desktop moves.
           - consumer: mobile
-            core: 2.1.0-edge.24
+            core: 2.1.0-edge.35
           - consumer: desktop
-            core: 2.1.0-edge.24
+            core: 2.1.0-edge.35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

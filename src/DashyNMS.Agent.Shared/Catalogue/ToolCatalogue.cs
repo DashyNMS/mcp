@@ -193,6 +193,17 @@ public static class ToolCatalogue
                 new("limit", ToolParameterType.Integer, ToolText.HealthOverview.Args.Limit) { Default = 50, Minimum = 1, Maximum = 100 },
             ],
             [ToolText.DeviceSensors.Name, ToolText.ListGroupsAndLocations.Name]),
+        new(ToolText.FirmwareVulnerabilities.Name, ToolText.FirmwareVulnerabilities.Title, ToolText.FirmwareVulnerabilities.Description,
+            [
+                new("device", ToolParameterType.String, ToolText.FirmwareVulnerabilities.Args.Device),
+                new("cve", ToolParameterType.String, ToolText.FirmwareVulnerabilities.Args.Cve),
+                new("coverage_gaps", ToolParameterType.Boolean, ToolText.FirmwareVulnerabilities.Args.CoverageGaps) { Default = false },
+                new("group", ToolParameterType.String, ToolText.FirmwareVulnerabilities.Args.Group),
+                new("location", ToolParameterType.String, ToolText.FirmwareVulnerabilities.Args.Location),
+                new("offset", ToolParameterType.Integer, ToolText.FirmwareVulnerabilities.Args.Offset) { Default = 0, Minimum = 0 },
+                new("limit", ToolParameterType.Integer, ToolText.FirmwareVulnerabilities.Args.Limit) { Default = 10, Minimum = 1, Maximum = 50 },
+            ],
+            [ToolText.ListGroupsAndLocations.Name]),
         new(ToolText.DeviceEvents.Name, ToolText.DeviceEvents.Title, ToolText.DeviceEvents.Description,
             [
                 new("device", ToolParameterType.String, ToolText.DeviceEvents.Args.Device) { Required = true },

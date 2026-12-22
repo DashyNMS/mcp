@@ -6,6 +6,7 @@ using DashyNMS.Agent.Redaction;
 using DashyNMS.Mcp.Auditing;
 using DashyNMS.Mcp.Prompts;
 using DashyNMS.Mcp.Resources;
+using DashyNMS.Mcp.Vulnerabilities;
 using DesktopNMS.Core.Api;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -48,6 +49,8 @@ internal static class ServerSetup
             services.AddSingleton(_ => new DesktopNMS.Core.Sensors.SensorDefinitionStore(
                 new(definitionsSettings, definitionsDirectory), readOnly: true));
         }
+
+        services.AddAdvisorySource(options);
 
         services.AddSingleton(options);
         services.AddSingleton(_ => new AuditRedactor(new Redactor(), options.Secrets));
