@@ -418,13 +418,14 @@ public static class ToolText
         public const string Name = "firmware_vulnerabilities";
         public const string Title = "Firmware vulnerabilities";
         public const string Description =
-            "Published vulnerabilities (CVEs) whose affected versions include the firmware LibreNMS reports, from stored checks of NIST's NVD and CISA's " +
-            "Known Exploited Vulnerabilities list. For \"which devices does CVE-2026-12345 affect?\" (cve), \"is this device's firmware vulnerable?\" " +
-            "(device) and \"what needs attention first?\" (neither): known exploited first, then most severe. " +
+            "Which devices run firmware with known vulnerabilities (CVEs), from stored checks of NIST's NVD and CISA's Known Exploited Vulnerabilities " +
+            "list. The only source for any question about vulnerabilities, CVEs or patching. With no arguments: every CVE found, the ones to review first at the top " +
+            "(known exploited, then most severe). With cve: the devices that CVE may affect. With device: that device's CVEs. With coverage_gaps: the devices " +
+            "that couldn't be checked, and why. " +
             "A potential match means the version is in the published range, not that the feature is in use or the device was compromised; an uncertain one " +
             "couldn't be settled from the evidence. known_exploited is about the CVE, never these devices. affected_versions is the range NVD published: " +
-            "don't name a fixed version from it. Say how many devices were settled and when, because no match only covers those; set coverage_gaps to list " +
-            "the devices it couldn't settle, and why. It reads stored results and never starts a check. " +
+            "don't name a fixed version from it. Say how many devices were settled and when, because no match only covers those. " +
+            "It reads stored results and never starts a check. " +
             "Filter by device group or location. Paged: 10 by default, up to 50.";
 
         /// <summary>Each parameter's description, named after the parameter.</summary>
@@ -434,7 +435,7 @@ public static class ToolText
                 "Only this device: hostname, display name, IP address or LibreNMS device ID. Leave out for every device.";
 
             public const string Cve =
-                "Only this CVE, e.g. CVE-2026-12345, listing the devices it may affect. Leave out for every CVE.";
+                "Only this CVE, by the full ID the person gave, listing the devices it may affect. Leave out for every CVE.";
 
             public const string CoverageGaps =
                 "True lists the devices the check couldn't settle, and why, instead of vulnerabilities. Not with cve.";
