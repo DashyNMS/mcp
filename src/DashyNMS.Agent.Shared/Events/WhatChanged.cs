@@ -252,6 +252,7 @@ public sealed class WhatChanged(ILibreNmsClient client, IUnimusApi unimus, IGray
             LinesAre = LogSearch.Coverage(samples.Count, result.Count, result.NewestRead),
             WhyNone = result.Count == 0
                 ? "Graylog holds no messages matched to this device in the window. It may log under another name or address, or Graylog may no longer keep messages that old."
+                    + (LogSearch.IndexingDelay(window.Until, now) is { } delay ? " " + delay : string.Empty)
                 : null },
             $"Graylog has {DeviceHealth.Count((int)Math.Min(result.Count, int.MaxValue), "message")} from it.{oldest}");
     }

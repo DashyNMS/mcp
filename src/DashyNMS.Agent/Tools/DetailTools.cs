@@ -60,24 +60,23 @@ public sealed class DetailTools(
         var device = await resolver.ResolveAsync(query, cancellationToken).ConfigureAwait(false);
         var result = await new DashyNMS.Agent.Devices.DeviceDetails(client, sensorSource, directory, runner.Redactor, runner.Options)
             .ReadAsync(device, sections, offset, limit, cancellationToken).ConfigureAwait(false);
-        var whole = ToolResult.Ok(result.Summary, result.Data);
-        for (var output = whole; ;)
+        while (true)
         {
+            var output = ToolResult.Ok(result.Summary, result.Data);
             if (ToolResult.Fits(output, runner.Options.MaxResultBytes - EnvelopeBytes))
             {
                 return output;
             }
 
-            // A shorter page of modules that says where the next one starts (#221), unless something else
-            // is what's too long: then the runner's cap cuts the whole answer, as for any other section.
+            // A shorter page of modules that says where the next one starts (#221). Without modules, or once
+            // a single row is still too long, the runner's cap cuts the answer and marks it truncated.
             var shorter = result.Shorter();
             if (ReferenceEquals(shorter, result))
             {
-                return whole;
+                return output;
             }
 
             result = shorter;
-            output = ToolResult.Ok(result.Summary, result.Data);
         }
     }
 

@@ -852,8 +852,8 @@ The `transceivers` section (#221) is read only when asked for, from
 `devices/{id}/transceivers`, the device's ports and its sensors, joined by Core's
 `TransceiverModules`. Null `Readings` means they couldn't be read or matched to one
 module, and an empty list means the module has none. `UnmatchedReadings` keeps the
-module readings of any type that can't be given to one listed module. `Shorter()` halves both lists and
-moves `next_offset` with them, for a host with a size limit. LibreNMS before 26.12 has no
+module readings of any type that can't be given to one listed module. `Shorter()` cuts every
+paged list in the answer to one length and moves `next_offset` with them, for a host with a size limit. LibreNMS before 26.12 has no
 module route, which `None` says. Hosts pass `AgentOptions` to `Create` so readings
 are judged by their own thresholds. `Fixtures/Diagnostics` covers modules, fleet
 optics, discards and missing PoE history, and is small enough for a host to copy.

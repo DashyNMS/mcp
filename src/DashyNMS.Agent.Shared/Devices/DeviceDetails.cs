@@ -66,19 +66,29 @@ public sealed record DeviceDetailsResult(string Summary, DeviceDetailsData Data,
     IReadOnlyDictionary<string, int> SectionTotals)
 {
     /// <summary>
-    /// The same answer with half the transceiver rows and a page that says where they go on, for a host with
-    /// a size limit: modules are long, and one cut off the end would read as not being there. The same
-    /// instance when there's nothing left to halve.
+    /// The same answer with half the rows and pages that say where they go on, for a host with a size limit:
+    /// modules are long, and one cut off the end would read as not being there. The same instance without the
+    /// transceivers section, or when there's nothing left to halve.
     /// </summary>
     public DeviceDetailsResult Shorter()
     {
-        var keep = Math.Max(Data.Transceivers?.Modules?.Count ?? 0, Data.Transceivers?.UnmatchedReadings?.Count ?? 0) / 2;
+        if (Data.Transceivers is not { } optics)
+        {
+            return this;
+        }
+
+        var keep = new[]
+        {
+            optics.Modules?.Count, optics.UnmatchedReadings?.Count, Data.Inventory?.Count, Data.Vlans?.Count,
+            Data.Fdb?.Count, Data.Arp?.Count, Data.Wireless?.Count, Data.Addresses?.Count,
+        }.Max() / 2 ?? 0;
         if (keep == 0)
         {
             return this;
         }
 
-        // Both lists are cut to one length, as the next page's offset is shared.
+        // Every list is cut to one length: the next page's offset is shared, so a longer one would have
+        // its rows repeated and a shorter one's would be skipped.
         var pages = Data.Pages?.ToDictionary() ?? [];
         IReadOnlyList<T>? Cut<T>(string section, IReadOnlyList<T>? rows)
         {
@@ -92,12 +102,21 @@ public sealed record DeviceDetailsResult(string Summary, DeviceDetailsData Data,
             return rows.Take(keep).ToList();
         }
 
-        var optics = Data.Transceivers! with
+        var data = Data with
         {
-            Modules = Cut("transceivers", Data.Transceivers.Modules),
-            UnmatchedReadings = Cut("unmatched_readings", Data.Transceivers.UnmatchedReadings),
+            Transceivers = optics with
+            {
+                Modules = Cut("transceivers", optics.Modules),
+                UnmatchedReadings = Cut("unmatched_readings", optics.UnmatchedReadings),
+            },
+            Inventory = Cut("inventory", Data.Inventory),
+            Vlans = Cut("vlans", Data.Vlans),
+            Fdb = Cut("fdb", Data.Fdb),
+            Arp = Cut("arp", Data.Arp),
+            Wireless = Cut("wireless", Data.Wireless),
+            Addresses = Cut("addresses", Data.Addresses),
         };
-        var data = Data with { Transceivers = optics, Pages = pages };
+        data = data with { Pages = pages };
         return this with { Data = data, Summary = DeviceDetails.Summarise(ReturnedSections, data) };
     }
 }

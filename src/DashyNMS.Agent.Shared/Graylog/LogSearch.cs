@@ -143,12 +143,18 @@ public sealed class LogSearch(ILibreNmsClient client, IGraylogApi graylog, Devic
         return top.Count > 0 ? top : null;
     }
 
+    /// <summary>Why a window ending about now can miss its newest messages; null for one that ended earlier.</summary>
+    internal static string? IndexingDelay(DateTime until, DateTime now)
+        => now - until < TimeSpan.FromMinutes(5)
+            ? "Graylog can take a minute or two to index new messages, so the last few minutes may not show yet."
+            : null;
+
     private string WhyNone(string? text, Device? device, int? level, GraylogStream? stream, TimeWindow window, DateTime now)
     {
         var reasons = new List<string>();
-        if (now - window.Until < TimeSpan.FromMinutes(5))
+        if (IndexingDelay(window.Until, now) is { } delay)
         {
-            reasons.Add("Graylog can take a minute or two to index new messages, so the last few minutes may not show yet.");
+            reasons.Add(delay);
         }
 
         if (device is not null)

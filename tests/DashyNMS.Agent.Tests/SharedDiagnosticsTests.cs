@@ -181,23 +181,32 @@ public sealed class SharedDiagnosticsTests
             sensor_id = i + 1, device_id = 1, sensor_class = "dbm", sensor_descr = $"Module {1 + (i / 5)} reading {i % 5}", group = "transceiver",
             entPhysicalIndex = 1001 + (i / 5), entPhysicalIndex_measured = "ports", sensor_current = -3, sensor_limit_low = -16, sensor_limit_low_warn = -15,
         }) }));
+        // A second list beside it, as every list follows the one shared offset.
+        routes["devices/1/ip"] = new(200, JsonSerializer.Serialize(new { status = "ok", addresses = Enumerable.Range(1, 48).Select(i => new
+        {
+            ipv4_address = $"198.51.100.{i}", ipv4_prefixlen = 24, port_id = 149,
+        }) }));
         using var server = new FixtureServer(p => routes.GetValueOrDefault(p));
         using var mcp = Connected(server.Root);
         var tools = ActivatorUtilities.CreateInstance<DetailTools>(mcp);
+        var addresses = new List<string?>();
         var serials = new List<string?>();
         for (int? offset = 0; offset is { } from;)
         {
-            var root = FakeLibreNms.Parse(await tools.DeviceDetails("1", ["transceivers"], from));
+            var root = FakeLibreNms.Parse(await tools.DeviceDetails("1", ["transceivers", "addresses"], from));
             Assert.False(root.TryGetProperty("truncated", out _));
             var data = root.GetProperty("data");
             serials.AddRange(data.GetProperty("transceivers").GetProperty("modules").EnumerateArray().Select(m => m.GetProperty("serial").GetString()));
+            addresses.AddRange(data.GetProperty("addresses").EnumerateArray().Select(a => a.GetProperty("address").GetString()));
             var page = data.GetProperty("pages").GetProperty("transceivers");
+            Assert.Equal(page.GetRawText(), data.GetProperty("pages").GetProperty("addresses").GetRawText());
             Assert.Equal(48, page.GetProperty("total").GetInt32());
             offset = page.TryGetProperty("next_offset", out var next) ? next.GetInt32() : null;
             Assert.EndsWith(offset is null ? "." : $"pass offset {offset} for more.", root.GetProperty("summary").GetString(), StringComparison.Ordinal);
         }
 
         Assert.Equal(Enumerable.Range(1, 48).Select(i => $"EXAMPLE{i:0000}"), serials);
+        Assert.Equal((48, 48), (addresses.Count, addresses.Distinct().Count()));
     }
 
     [Fact]
@@ -387,7 +396,10 @@ public sealed class SharedDiagnosticsTests
         var none = (await quiet.ReadChangesAsync(new(1))).Result!;
         Assert.Equal(0, none.Data.Graylog.MessageCount);
         Assert.Contains("may no longer keep", none.Data.Graylog.WhyNone!, StringComparison.Ordinal);
+        Assert.Contains("index new messages", none.Data.Graylog.WhyNone!, StringComparison.Ordinal);
         Assert.Null(none.Data.Graylog.LinesAre);
+        var past = (await quiet.ReadChangesAsync(new(1, Hours: 2, Until: "24h"))).Result!.Data.Graylog;
+        Assert.DoesNotContain("index new messages", past.WhyNone!, StringComparison.Ordinal);
 
         // The LibreNMS history is partial: what was read stays, and its coverage is unknown.
         Assert.False(none.Data.Window.WindowComplete);
