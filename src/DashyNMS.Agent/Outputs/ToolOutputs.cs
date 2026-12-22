@@ -12,6 +12,7 @@ using DashyNMS.Agent.Ports;
 using DashyNMS.Agent.Rankings;
 using DashyNMS.Agent.Summaries;
 using DashyNMS.Agent.Unimus;
+using DashyNMS.Agent.Vulnerabilities;
 
 namespace DashyNMS.Agent.Outputs;
 
@@ -41,6 +42,7 @@ internal static class ToolOutputs
         [ToolText.DeviceNeighbours.Name] = [typeof(DeviceNeighboursData)],
         [ToolText.DeviceSensors.Name] = [typeof(DeviceSensorsData)],
         [ToolText.FindDevice.Name] = [typeof(FoundDevices<DeviceSummary>), typeof(MacMatches<DeviceSummary>)],
+        [ToolText.FirmwareVulnerabilities.Name] = [typeof(FirmwareVulnerabilitiesData)],
         [ToolText.Graph.Name] = [typeof(GraphData)],
         [ToolText.HealthOverview.Name] = [typeof(HealthOverviewData)],
         [ToolText.ListGroupsAndLocations.Name] = [typeof(GroupsAndLocationsData)],

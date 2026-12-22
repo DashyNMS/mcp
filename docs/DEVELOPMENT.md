@@ -541,6 +541,14 @@ Its licence evidence was written by hand from the restored package and that
 commit (#224); the MIT terms and copyright are unchanged. Core 2.1 also brings
 `Microsoft.Extensions.*.Abstractions` 10.0.16, with evidence fetched as usual.
 
+The move to `2.1.0-edge.35` (#220) pins both the standalone server and Shared's
+minimum to the first Core package with everything `FirmwareVulnerabilities` reads:
+advisory results with a `StatusReason` (`DashyNMS/core#183`) and a cache that can be
+written on iOS (`DashyNMS/core#189`). All four `shared-checks.yml` entries are aligned
+on it. The package records source commit `1f01a79fcab60361231107f232106a83483da5f9`.
+Its licence evidence was written by hand from the restored package and that commit;
+the MIT terms and copyright are unchanged, and so are Core's own dependencies.
+
 #### Publication
 
 Every channel builds and smoke-tests the multi-platform image into an OCI archive
@@ -856,6 +864,41 @@ Both adapters keep MCP's output and use host-owned connections and deadlines.
 `Fixtures/FleetRankings` covers HTTP parity, independent rankings and health
 counts. Shared-only tests cover changed thresholds for dBm, signal, temperature
 and fan speed, mutation after capture, and sensor-limit override on and off.
+
+### Firmware vulnerabilities for hosts
+
+`FirmwareVulnerabilities` owns `firmware_vulnerabilities` (#220): scope, coverage,
+the order findings are ranked in, paging and wording. It reads an
+`AdvisorySnapshot` from an `IAdvisorySource` and never starts a check, so asking a
+question can't send anything to NVD or CISA. The device list is read with the
+caller's own connection and decides what's in the answer. A stored result for a
+device it doesn't list is dropped, and a listed device without one counts as
+`unavailable`.
+
+| Host | Where the snapshot comes from |
+| --- | --- |
+| In process (Mobile) | `HostFirmwareVulnerabilities.Create(client, () => service.Snapshot, time)`, one per connection, disposed on switch or sign-out |
+| Desktop's bundled server | The app's cache, read for each call and never written (`AppAdvisorySource`) |
+| Standalone server | Its own hourly schedule, once `MCP_VULNERABILITY_CHECKS` accepts the disclosure (`AdvisoryChecks`). Core asks about each version at most daily |
+
+The app that starts a bundled server sets these. They aren't for people to set, and an
+incomplete set is ignored:
+
+| Variable | Value |
+| --- | --- |
+| `DASHYNMS_ADVISORIES_DIRECTORY` | The data directory given to `AdvisoryRefreshService` |
+| `DASHYNMS_ADVISORIES_ACCOUNT`, `DASHYNMS_ADVISORIES_CONNECTION` | The account and connection IDs given to it: opaque, never a credential |
+| `DASHYNMS_VULNERABILITY_DEFINITIONS_DIRECTORY`, `DASHYNMS_VULNERABILITY_DEFINITIONS_SETTINGS` | The two `VulnerabilityDefinitionPaths`, so the server maps firmware to products as the app does. Without them it uses the definitions bundled with Core |
+
+The cache is Core's private format, so the app and its bundled server should be built
+on the same Core version. The server reads a file it can't parse as checks being off.
+
+A result keeps apart what's easily run together. `match` is `potential` or
+`uncertain`, never "vulnerable". `known_exploited` is CISA's statement about the CVE.
+`affected_versions` is NVD's published range, never a fixed version. `coverage`
+counts every device in scope once, so "no known matches" always comes with how many
+devices that covers. `Shorter()` halves a page for a host with a size limit and moves
+`next_offset` with it.
 
 ### Historical events, changes and alerts for hosts
 

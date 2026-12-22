@@ -109,7 +109,7 @@ public sealed class ToolPolicyTests
         Assert.Equal("ok", allowed.GetProperty("status").GetString());
 
         var stderr = await server.StopAsync(cts.Token);
-        Assert.Contains("23 of 25 tools are on", stderr, StringComparison.Ordinal);
+        Assert.Contains("24 of 26 tools are on", stderr, StringComparison.Ordinal);
         Assert.Contains("Off: ", stderr, StringComparison.Ordinal);
     }
 

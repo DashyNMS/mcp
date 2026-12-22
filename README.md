@@ -50,6 +50,7 @@ Name a device however you know it: hostname, display name, IP address or LibreNM
 
 - **How's the network?** The dashboard's numbers in one call: devices up and down, where the outages are, alerts by severity, and ports down or counting errors. Then the busiest ports, the ports counting the most errors, and the devices with the most traffic or the most port problems. *(`network_overview`, `top_interfaces`, `top_errors`, `top_devices`)*
 - **Is anything running hot?** Temperatures, fans, optical power, voltages and other sensors, for one device or across the network, worst first. The server rates them the same way as DashyNMS's Health tab. *(`device_sensors`, `health_overview`)*
+- **Is our firmware vulnerable?** Which devices run firmware that a published CVE covers, known exploited ones first, or which devices one CVE affects. Every answer says how many devices the check settled, when, and how many it couldn't. It reads the results of a daily check that's [off until you turn it on](#vulnerability-checks). *(`firmware_vulnerabilities`)*
 - **What happened across the network?** The event log and alert log for every device over any window, newest first: "anything reboot today?" Filter by type, severity, device, group or location. *(`network_events`)*
 - **What did the logs say?** With Graylog connected, search its messages across the network or from one device, over any window of up to 31 days: "any errors from the core switches overnight?" You get the exact count and the messages over time first, then the busiest sources, levels and applications, and the newest lines. Narrow it by text, device, severity or stream. *(`search_logs`)*
 
@@ -231,6 +232,15 @@ Every setting is an environment variable. Only `LIBRENMS_URL` and `LIBRENMS_TOKE
 | `MCP_HELP_REFRESH` | `false` | Whether `dashynms_help` may fetch the user guides for each product's release from `raw.githubusercontent.com`. When it's off, the tool uses the copies that come with the server. The request carries nothing about your network or the question, though GitHub sees this server's IP address, as any website would. |
 | `AUDIT_GELF_URL` | | A Graylog GELF input that also gets [the audit trail](#the-audit-trail). Use `https://` or `http://` for a GELF HTTP input (`/gelf` unless you give a path), or `udp://` for a GELF UDP input (port 12201 unless you give one). |
 | `AUDIT_GELF_TRUSTED_CERTS` | | As `LIBRENMS_TRUSTED_CERTS`, for `AUDIT_GELF_URL` |
+
+### Vulnerability checks
+
+| Variable | Default | What it's for |
+| --- | --- | --- |
+| `MCP_VULNERABILITY_CHECKS` | `off` | Set it to `accept-nvd-disclosure` to compare your devices' firmware with NIST's National Vulnerability Database (NVD) once a day. That sends NVD each vendor, product and firmware version you run, never a device's name or address, and downloads CISA's public list of known exploited vulnerabilities. Questions only read the stored results. |
+| `MCP_VULNERABILITY_DIR` | | The full path of a folder this server can write to, for the results. It's needed when checks are on. In Docker, use a folder in a volume, such as `/data`. |
+
+This product uses data from the NVD API but is not endorsed or certified by the NVD.
 
 ### Kept answers and reference files
 

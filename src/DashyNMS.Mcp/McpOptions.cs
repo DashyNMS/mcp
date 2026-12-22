@@ -66,6 +66,14 @@ public sealed class McpOptions
     public const string LastKnownGoodDirectoryKey = "MCP_LAST_KNOWN_GOOD_DIR";
     public const string LastKnownGoodHoursKey = "MCP_LAST_KNOWN_GOOD_HOURS";
     public const string HelpRefreshKey = "MCP_HELP_REFRESH";
+    public const string VulnerabilityChecksKey = "MCP_VULNERABILITY_CHECKS";
+    public const string VulnerabilityDirectoryKey = "MCP_VULNERABILITY_DIR";
+
+    /// <summary>
+    /// The one value that turns checks on (#220). It says what's being accepted, because a check tells
+    /// NVD which products and versions the network runs, and "true" copied from an example wouldn't.
+    /// </summary>
+    public const string VulnerabilityChecksAccepted = "accept-nvd-disclosure";
 
     public const int DefaultTimeoutSeconds = 30;
     public const int DefaultMaxResultBytes = DashyNMS.Agent.AgentOptions.DefaultMaxResultBytes;
@@ -190,6 +198,13 @@ public sealed class McpOptions
 
     /// <summary>Where those answers are kept on disk as well as in memory; null for memory alone.</summary>
     public string? LastKnownGoodDirectory { get; private init; }
+
+    /// <summary>
+    /// Where this server keeps the results of its own daily firmware checks, or null, the default, when
+    /// the operator hasn't accepted what they send to NVD (#220). A server bundled in an app has none:
+    /// it reads the app's results.
+    /// </summary>
+    public string? VulnerabilityDirectory { get; private init; }
 
     /// <summary>
     /// Everything one of those answers depends on: the LibreNMS account, the
@@ -342,6 +357,7 @@ public sealed class McpOptions
         var lastKnownGoodHours = ParseInt(lookup, LastKnownGoodHoursKey, DefaultLastKnownGoodHours, minimum: 1, problems, MaximumLastKnownGoodHours);
         var lastKnownGoodDirectory = ParseDirectory(lookup, LastKnownGoodDirectoryKey, problems);
         var helpRefresh = ParseBool(lookup, HelpRefreshKey, fallback: false, problems);
+        var vulnerabilityDirectory = ParseVulnerabilityChecks(lookup, problems);
         var resourcesDirectory = ParseDirectory(lookup, ResourcesDirectoryKey, problems);
         if (resourcesDirectory is not null && !Directory.Exists(resourcesDirectory))
         {
@@ -389,6 +405,7 @@ public sealed class McpOptions
             LastKnownGood = lastKnownGood && !withoutLibreNms ? TimeSpan.FromHours(lastKnownGoodHours) : null,
             LastKnownGoodDirectory = lastKnownGood && !withoutLibreNms ? lastKnownGoodDirectory : null,
             HelpRefresh = helpRefresh,
+            VulnerabilityDirectory = withoutLibreNms ? null : vulnerabilityDirectory,
         };
     }
 
@@ -403,6 +420,31 @@ public sealed class McpOptions
 
         problems.Add($"{key} isn't a full path.");
         return null;
+    }
+
+    /// <summary>
+    /// The folder for results when checks are on, otherwise null. Results have to outlive the process:
+    /// without them every start would ask NVD about the whole network again.
+    /// </summary>
+    private static string? ParseVulnerabilityChecks(Func<string, string?> lookup, List<string> problems)
+    {
+        var directory = ParseDirectory(lookup, VulnerabilityDirectoryKey, problems);
+        switch (Value(lookup, VulnerabilityChecksKey)?.ToLowerInvariant())
+        {
+            case null or "off":
+                return null;
+            case VulnerabilityChecksAccepted:
+                if (Value(lookup, VulnerabilityDirectoryKey) is null)
+                {
+                    problems.Add($"{VulnerabilityDirectoryKey} is not set. Set it to the full path of a folder for the results of vulnerability checks.");
+                }
+
+                return directory;
+            default:
+                problems.Add($"{VulnerabilityChecksKey} should be off or {VulnerabilityChecksAccepted}. Turning checks on sends each device's product and " +
+                    "firmware version to NIST's National Vulnerability Database, never its name or address.");
+                return null;
+        }
     }
 
     private static ToolPolicy ParseTools(Func<string, string?> lookup, List<string> problems)
