@@ -17,7 +17,11 @@ public sealed record GraphSensorInfo(int SensorId, string? Description, string? 
 public sealed record GraphPortInfo(int PortId, string? IfName, string? Alias);
 public sealed record GraphTypeInfo(string Name, string? Description);
 public sealed record GraphLookupData(DeviceBrief Device, GraphMetadata? Graph = null, GraphSensorInfo? Sensor = null,
-    GraphPortInfo? Port = null, IReadOnlyList<string>? OtherTypes = null, IReadOnlyList<GraphTypeInfo>? AvailableTypes = null);
+    GraphPortInfo? Port = null, IReadOnlyList<string>? OtherTypes = null, IReadOnlyList<GraphTypeInfo>? AvailableTypes = null)
+{
+    /// <summary>Why there's no image, when LibreNMS has no data behind the graph. Missing history is never a zero.</summary>
+    public string? NoHistory { get; init; }
+}
 public sealed record GraphLookupResult(string Summary, GraphLookupData Data, IntelligenceImage? Image, int Omitted,
     IReadOnlyList<string> Unavailable);
 public sealed class GraphDeniedException : Exception
@@ -47,13 +51,17 @@ public sealed class GraphLookup(ILibreNmsClient client, ILibreNmsTransport trans
     /// <summary>The graph types listed with a result, at most - a big chassis has well over a hundred health graphs.</summary>
     public const int MaxTypesListed = 80;
 
-    /// <summary>The port graphs LibreNMS draws for any port, by the short name a model is likely to use.</summary>
+    /// <summary>The one port graph many ports have no data for: only a switch that reports PoE per port does.</summary>
+    private const string Poe = "poe";
+
+    /// <summary>The port graphs LibreNMS draws, by the short name a model is likely to use. Every port has all but PoE.</summary>
     public static readonly IReadOnlyDictionary<string, (string Type, string Description)> PortTypes = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase)
     {
         ["bits"] = ("port_bits", "Traffic"),
         ["upkts"] = ("port_upkts", "Unicast packets"),
         ["nupkts"] = ("port_nupkts", "Broadcast and multicast packets"),
         ["errors"] = ("port_errors", "Errors"),
+        [Poe] = ("port_poe", "PoE power"),
     };
 
     /// <summary>Everyday words for the commonest device graphs.</summary>
@@ -79,6 +87,9 @@ public sealed class GraphLookup(ILibreNmsClient client, ILibreNmsTransport trans
         ["packets"] = "upkts",
         ["broadcast"] = "nupkts",
         ["multicast"] = "nupkts",
+        ["discards"] = "errors",
+        ["power"] = Poe,
+        ["watts"] = Poe,
     };
 
     private const string DefaultDeviceGraph = "device_bits";
@@ -137,11 +148,26 @@ public sealed class GraphLookup(ILibreNmsClient client, ILibreNmsTransport trans
             var ifName = target.IfName ?? target.IfDescr;
             if (string.IsNullOrEmpty(ifName)) throw new ToolException("LibreNMS has no name for this port, and draws port graphs by name.");
             var (portType, description) = PortType(typeText);
-            var png = await FetchAsync($"devices/{id}/ports/{Uri.EscapeDataString(ifName)}/{portType}?{query}", cancellationToken).ConfigureAwait(false);
+            var portInfo = new GraphPortInfo(target.PortId, Clean(target.IfName), Clean(target.IfAlias));
+            byte[] png;
+            try
+            {
+                png = await FetchAsync($"devices/{id}/ports/{Uri.EscapeDataString(ifName)}/{portType}?{query}", cancellationToken).ConfigureAwait(false);
+            }
+            catch (LibreNmsApiException ex) when (portType == PortTypes[Poe].Type && GraphImages.IsMissingData(ex))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return new("LibreNMS has no PoE history for this port, so there is no graph.",
+                    new GraphLookupData(brief, Port: portInfo, OtherTypes: PortTypes.Keys.Where(k => k != Poe).ToList())
+                    {
+                        NoHistory = "LibreNMS has no PoE history for this port. The switch may not report PoE per port, so whether the port supplies power is unknown.",
+                    }, null, 0, []);
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
             return new($"{description} graph for one port over {span.Text}, shown as an image.",
                 new GraphLookupData(brief, new GraphMetadata(portType, span.From, span.To, span.Preset, description),
-                    Port: new GraphPortInfo(target.PortId, Clean(target.IfName), Clean(target.IfAlias)), OtherTypes: PortTypes.Keys.ToList()),
+                    Port: portInfo, OtherTypes: PortTypes.Keys.ToList()),
                 new IntelligenceImage(png, "image/png"), 0, []);
         }
         var listing = await ListTypesAsync(id, cancellationToken).ConfigureAwait(false);

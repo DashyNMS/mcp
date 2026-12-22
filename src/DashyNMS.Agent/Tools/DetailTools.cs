@@ -28,10 +28,13 @@ public sealed class DetailTools(
     public const int DefaultRows = 50;
     public const int MaxRows = 200;
 
-    public static readonly IReadOnlyList<string> AllSections = ["inventory", "vlans", "fdb", "arp", "poe", "wireless", "routing", "availability", "addresses"];
+    public static readonly IReadOnlyList<string> AllSections = ["inventory", "transceivers", "vlans", "fdb", "arp", "poe", "wireless", "routing", "availability", "addresses"];
 
-    /// <summary>The sections given when none are named: everything except the MAC and ARP tables, which can run to thousands of rows.</summary>
+    /// <summary>The sections given when none are named: everything except the MAC and ARP tables, which can run to thousands of rows, and transceivers, whose readings are long.</summary>
     public static readonly IReadOnlyList<string> DefaultSections = ["inventory", "vlans", "poe", "wireless", "routing", "availability", "addresses"];
+
+    /// <summary>Room for what the runner adds after this tool returns, such as how long a call queued.</summary>
+    private const int EnvelopeBytes = 256;
 
     [McpServerTool(Name = ToolText.DeviceDetails.Name, Title = ToolText.DeviceDetails.Title, ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description(ToolText.DeviceDetails.Description)]
@@ -55,9 +58,27 @@ public sealed class DetailTools(
         Paging.Check(offset, limit, MaxRows);
         var sections = DashyNMS.Agent.Devices.DeviceDetails.ParseSections(requested);
         var device = await resolver.ResolveAsync(query, cancellationToken).ConfigureAwait(false);
-        var result = await new DashyNMS.Agent.Devices.DeviceDetails(client, sensorSource, directory, runner.Redactor)
+        var result = await new DashyNMS.Agent.Devices.DeviceDetails(client, sensorSource, directory, runner.Redactor, runner.Options)
             .ReadAsync(device, sections, offset, limit, cancellationToken).ConfigureAwait(false);
-        return ToolResult.Ok(result.Summary, result.Data);
+        var whole = ToolResult.Ok(result.Summary, result.Data);
+        for (var output = whole; ;)
+        {
+            if (ToolResult.Fits(output, runner.Options.MaxResultBytes - EnvelopeBytes))
+            {
+                return output;
+            }
+
+            // A shorter page of modules that says where the next one starts (#221), unless something else
+            // is what's too long: then the runner's cap cuts the whole answer, as for any other section.
+            var shorter = result.Shorter();
+            if (ReferenceEquals(shorter, result))
+            {
+                return whole;
+            }
+
+            result = shorter;
+            output = ToolResult.Ok(result.Summary, result.Data);
+        }
     }
 
     private async Task<JsonObject> NeighboursAsync(string query, CancellationToken cancellationToken)

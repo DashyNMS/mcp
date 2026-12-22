@@ -822,6 +822,12 @@ those limitations and count their own presentation omissions. Synthetic
 `Fixtures/PortLookups` covers port rates, reverse neighbours and an edge-port
 trace over HTTP; existing MCP tests retain the broader ambiguity/cap cases.
 
+`port_status` also reads `ports/{id}?with=statistics` for the port it picked, and
+no other operation reads statistics (#221). `PortReading.Discards` keeps each
+direction apart: a missing direction wasn't reported, and `CounterReset` means
+the last poll's count is unknown. Neither is zero. A failed read leaves the
+rest of the port and lists `discards` under `Unavailable`.
+
 ### Device detail sections for hosts
 
 `DeviceDetails` owns `device_details` execution and returns typed optional
@@ -842,6 +848,16 @@ from retired generations. All network-supplied display strings are redacted.
 `Fixtures/DeviceDetails` covers the sections over loopback HTTP; existing MCP
 field expectations remain, with additional host paging and refusal checks.
 
+The `transceivers` section (#221) is read only when asked for, from
+`devices/{id}/transceivers`, the device's ports and its sensors, joined by Core's
+`TransceiverModules`. Null `Readings` means they couldn't be read or matched to one
+module, and an empty list means the module has none. `UnmatchedReadings` keeps the
+module readings of any type that can't be given to one listed module. `Shorter()` halves both lists and
+moves `next_offset` with them, for a host with a size limit. LibreNMS before 26.12 has no
+module route, which `None` says. Hosts pass `AgentOptions` to `Create` so readings
+are judged by their own thresholds. `Fixtures/Diagnostics` covers modules, fleet
+optics, discards and missing PoE history, and is small enough for a host to copy.
+
 ### Fleet rankings and health for hosts
 
 `FleetRankings` owns `top_interfaces`, `top_errors` and `top_devices`, using
@@ -861,6 +877,9 @@ memberships, fleet sensors, or the existing restricted per-device sensor health
 routes after fleet access is refused. Definitions may be supplied read-only.
 
 Both adapters keep MCP's output and use host-owned connections and deadlines.
+For dBm, each row has `Optical` (#221): the headroom Core's `OpticalFleet` ranks by,
+where the limits came from and whether the value means no light. `HealthOverviewData.Optical`
+counts what couldn't be judged, so "nothing concerning" never covers an optic without a reading.
 `Fixtures/FleetRankings` covers HTTP parity, independent rankings and health
 counts. Shared-only tests cover changed thresholds for dBm, signal, temperature
 and fan speed, mutation after capture, and sensor-limit override on and off.
@@ -915,7 +934,8 @@ known severity or a known empty open set by host formatters.
 `WhatChanged` accepts the host's Unimus and Graylog clients, which may be
 unconfigured. It preserves config text full/summary/off policy and private-key
 redaction, and its Graylog count covers the requested window, including one
-that ended in the past, with Core's window rules. `HostEventLookups` maps errors to fixed codes or source notices,
+that ended in the past, with Core's window rules. `LinesAre` says which messages it
+shows and `WhyNone` why a count of zero may only mean they weren't kept (#221). `HostEventLookups` maps errors to fixed codes or source notices,
 cancels pending waits on disposal and refuses later cached reads. No client,
 credential or environment configuration is created by the shared operations.
 
@@ -1001,7 +1021,9 @@ devices, device ports, sensor/health reads for sensor selection, graph listings,
 and the selected graph's PNG or small-image SVG permission probe. Images are
 bounded by Core's `IntelligenceImage.MaxBytes`, including a bound before base64
 decoding. This intentionally rejects images MCP previously returned above the
-Core image limit. `Fixtures/Graphs` covers HTTP parity, image bytes and denial;
+Core image limit. A port's PoE graph (`port_poe`) exists only where LibreNMS polled PoE
+for that port. Without it the result has no image and says so in `NoHistory`, which
+isn't zero watts (#221). `Fixtures/Graphs` covers HTTP parity, image bytes and denial;
 CI also checks the encoded-size limit. Mobile separately decides whether its
 model accepts images and how to persist them with a chat.
 

@@ -38,6 +38,12 @@ public sealed record GraylogChangeData
     public string? Error { get; init; }
     public long? MessageCount { get; init; }
     public IReadOnlyList<ChangeLogLine>? LogLines { get; init; }
+
+    /// <summary>Which of the window's messages <see cref="LogLines"/> are; the count is always over the whole window (#221).</summary>
+    public string? LinesAre { get; init; }
+
+    /// <summary>What a count of zero can't rule out, so it isn't read as proof that nothing was logged.</summary>
+    public string? WhyNone { get; init; }
 }
 public sealed record WhatChangedData(DeviceSummary Device, EventWindowInfo Window, LibreNmsChanges Librenms, ConfigChangeData Unimus, GraylogChangeData Graylog);
 public sealed record WhatChangedResult(string Summary, WhatChangedData Data);
@@ -242,7 +248,11 @@ public sealed class WhatChanged(ILibreNmsClient client, IUnimusApi unimus, IGray
 
         // A busy window long past can only be read from its oldest end: the sample says which it is.
         var oldest = !result.NewestRead && samples.Count > 0 ? " The lines shown are its oldest in the window: the newest are past the furthest Graylog pages to." : string.Empty;
-        return (new GraylogChangeData { Configured = true, MessageCount = result.Count, LogLines = samples },
+        return (new GraylogChangeData { Configured = true, MessageCount = result.Count, LogLines = samples,
+            LinesAre = LogSearch.Coverage(samples.Count, result.Count, result.NewestRead),
+            WhyNone = result.Count == 0
+                ? "Graylog holds no messages matched to this device in the window. It may log under another name or address, or Graylog may no longer keep messages that old."
+                : null },
             $"Graylog has {DeviceHealth.Count((int)Math.Min(result.Count, int.MaxValue), "message")} from it.{oldest}");
     }
 

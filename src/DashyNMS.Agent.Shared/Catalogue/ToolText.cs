@@ -248,9 +248,9 @@ public static class ToolText
         public const string Name = "port_status";
         public const string Title = "Port status";
         public const string Description =
-            "One port on one device: admin and operational state, speed, duplex, VLAN, current traffic and error rates, its description (alias), " +
+            "One port on one device: admin and operational state, speed, duplex, VLAN, current traffic and error rates, discards in and out (packets dropped without an error, usually a full queue), its description (alias), " +
             "and the neighbour LibreNMS sees on it (LLDP/CDP). Use it for \"is port X up?\" or \"what's plugged into X?\". " +
-            "Rates are LibreNMS's last polling interval, not history. For every problem port on a device at once, use device_health.";
+            "Rates are LibreNMS's last polling interval, not history. A discard count that's missing or was reset is unknown, never zero. For every problem port on a device at once, use device_health.";
 
         /// <summary>Each parameter's description, named after the parameter.</summary>
         public static class Args
@@ -310,11 +310,12 @@ public static class ToolText
         public const string Title = "Device details";
         public const string Description =
             "One device's details beyond its health, in sections - ask only for the ones the question needs: " +
-            "inventory (chassis, modules, transceivers, power supplies, fans with models and serials); vlans (each VLAN with its untagged and tagged ports); " +
+            "inventory (chassis, modules, transceivers, power supplies, fans with models and serials); " +
+            "transceivers (each optic with its port, model and light levels against their limits, problems first); vlans (each VLAN with its untagged and tagged ports); " +
             "fdb (MAC addresses learned per port - \"what's connected to port X?\"); arp (IP to MAC entries); poe (PoE power budget used and left); " +
             "wireless (access points, clients, channel and signal sensors); routing (BGP sessions, OSPF neighbours, VRFs); " +
             "availability (uptime percentage over the last day, week, month and year); addresses (the device's own IP addresses and which port each is on). " +
-            "Without sections, everything except fdb and arp. Lists are paged together with offset and limit (50 rows by default, up to 200); " +
+            "Without sections, everything except fdb, arp and transceivers. Lists are paged together with offset and limit (50 rows by default, up to 200); " +
             "a section that couldn't be read is listed under unavailable. For health, use device_health; for sensors, device_sensors; for neighbours, device_neighbours.";
 
         /// <summary>Each parameter's description, named after the parameter.</summary>
@@ -324,7 +325,7 @@ public static class ToolText
                 "The device: hostname, display name, IP address or LibreNMS device ID.";
 
             public const string Sections =
-                "Which sections to return: any of inventory, vlans, fdb, arp, poe, wireless, routing, availability, addresses. Leave out for all but fdb and arp.";
+                "Which sections to return: any of inventory, transceivers, vlans, fdb, arp, poe, wireless, routing, availability, addresses. Leave out for all but fdb, arp and transceivers.";
 
             public const string Offset =
                 "How many rows to skip in each list, for paging. Start at 0, then use the next_offset a section's page gives.";
@@ -462,7 +463,8 @@ public static class ToolText
         public const string Description =
             "Sensor readings across the whole network, worst first, for questions like \"is anything running hot?\", \"which optics are low?\" or " +
             "\"any fans failing?\". By default only readings in warning or critical; set only_problems to false for every reading of a type. " +
-            "Judged the same way as device_sensors. " +
+            "Judged the same way as device_sensors. Optics come nearest their limit first, with headroom_db (negative once past it); " +
+            "device_details with transceivers shows the module and port. " +
             TypeHelp +
             " Filter by device group or location. Paged: 50 by default, up to 100. " +
             "If coverage is there, devices were read one by one for a limited time, alerting ones first: when it isn't complete, say how many were " +
@@ -588,7 +590,7 @@ public static class ToolText
         public const string Description =
             "Everything that changed on a device in a window of time, from every source configured: the LibreNMS timeline (as device_events, up to 30 entries), " +
             "the config diff for the newest Unimus backup that began inside the window, against the one before it (secrets redacted, long diffs cut), " +
-            "and how many Graylog messages it sent, with up to 10 of the newest (the oldest, for a busy window long past, as the summary says). Use it when something broke and the question is why. " +
+            "and how many Graylog messages it sent, with up to 10 of the newest (the oldest, for a busy window long past, as lines_are says). Use it when something broke and the question is why. " +
             WindowHelp +
             " Graylog is counted over the window itself, even one that ended in the past. Each source says when it isn't configured or couldn't be reached.";
 
@@ -753,9 +755,10 @@ public static class ToolText
         public const string Title = "Graph";
         public const string Description =
             "A LibreNMS graph as an image, shown in the chat: a device's graph (traffic, processor, memory, ping, temperature and the rest of its health graphs) " +
-            "or one port's (traffic, packets, errors). Use it when a picture of a trend helps: \"show me the traffic on X this week\". " +
+            "or one port's (traffic, packets, errors and discards, PoE power). Use it when a picture of a trend helps: \"show me the traffic on X this week\". " +
             "Without type, a device gives its traffic graph and the list of graph types it has; a port gives its traffic. " +
             "With sensor, one sensor alone on its own scale (one temperature, one optic's power) rather than every sensor of its kind together; device_sensors lists them with their IDs. " +
+            "PoE power is history, only on switches that report it per port: never read live watts off the image, and no history isn't zero watts. " +
             "The time range is range (hour, day, week, month or year; a day by default), or since and until for a custom span up to 31 days. " +
             "The legend lists every line with its figures; turn it off (legend: false) for graphs with many lines, where it would dwarf the graph. " +
             "The image has its own white background with dark text: show it as it is, on a light background, and never recolour it or place it on a dark one, where it can't be read. " +
@@ -768,7 +771,7 @@ public static class ToolText
                 "The device: hostname, display name, IP address or LibreNMS device ID.";
 
             public const string Type =
-                "The graph type. For a device: a name from its list (device_bits, device_processor, device_mempool, device_icmp_perf, ...) or traffic, cpu, memory, ping, temperature, storage. For a port: bits (traffic), upkts, nupkts or errors. Leave out for traffic.";
+                "The graph type. For a device: a name from its list (device_bits, device_processor, device_mempool, device_icmp_perf, ...) or traffic, cpu, memory, ping, temperature, storage. For a port: bits (traffic), upkts, nupkts, errors (with discards) or poe. Leave out for traffic.";
 
             public const string Port =
                 "A port on the device, for that port's graph: its name (ifName), description, alias or port ID. Leave out for a device graph.";

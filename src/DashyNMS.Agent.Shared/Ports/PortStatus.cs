@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using DashyNMS.Agent.Devices;
 using DashyNMS.Agent.Redaction;
 using DashyNMS.Agent.Summaries;
@@ -10,9 +11,26 @@ namespace DashyNMS.Agent.Ports;
 public sealed record PortStatusRequest(int DeviceId, string Port);
 public sealed record PortNeighbour(string? Protocol, string? RemoteHostname, string? RemotePort, string? RemotePlatform, int? RemoteDeviceId);
 public sealed record PortVlan(int Vlan, bool Untagged);
+
+/// <summary>One direction's dropped packets as LibreNMS last polled them.</summary>
+/// <param name="LastPoll">How many since the poll before; null when unknown, which isn't zero.</param>
+/// <param name="PerSec">LibreNMS's whole-number rate: a slow trickle reads 0 while <paramref name="LastPoll"/> still shows it.</param>
+/// <param name="CounterReset">True when the counter went backwards, so what was dropped since the last poll is unknown.</param>
+public sealed record DiscardCount(ulong Total, ulong? LastPoll, double? PerSec, bool? CounterReset);
+
+/// <summary>A port's discards, read for the one port asked about and never for a list (#221).</summary>
+/// <param name="In">Null when LibreNMS doesn't report inbound discards for the port, which isn't zero.</param>
+/// <param name="Out">Null when LibreNMS doesn't report outbound discards for the port, which isn't zero.</param>
+/// <param name="PollSeconds">The time between the last two polls, when LibreNMS says.</param>
+/// <param name="None">Why there are no counts at all.</param>
+public sealed record PortDiscards(DiscardCount? In, DiscardCount? Out, int? PollSeconds, string? None);
 public sealed record PortReading(int PortId, string? IfName, string? IfDescr, string? Alias, string? AdminStatus, string? OperStatus,
     long? SpeedMbps, string? Duplex, int? Mtu, int? Vlan, IReadOnlyList<PortVlan>? Vlans, double? InMbps, double? OutMbps,
-    double? InErrorsPerSec, double? OutErrorsPerSec, long? InErrorsLastPoll, long? OutErrorsLastPoll, bool? DisabledInLibrenms);
+    double? InErrorsPerSec, double? OutErrorsPerSec, long? InErrorsLastPoll, long? OutErrorsLastPoll, bool? DisabledInLibrenms)
+{
+    /// <summary>Null when they couldn't be read; unavailable then says why.</summary>
+    public PortDiscards? Discards { get; init; }
+}
 public sealed record PortStatusData(DeviceSummary Device, PortReading Port, IReadOnlyList<PortNeighbour>? Neighbours,
     IReadOnlyList<Unavailable>? Unavailable);
 public sealed record PortStatusResult(string Summary, PortStatusData Data);
@@ -44,24 +62,46 @@ public sealed class PortStatus(ILibreNmsClient client, DeviceDirectory directory
         var ports = await client.Ports.ListForDeviceAsync(device.DeviceId, cancellationToken).ConfigureAwait(false);
         var port = Resolve(ports.Where(p => !p.Deleted).ToList(), portQuery.Trim());
 
-        var links = await Sources.TryAsync(() => client.Links.ListForDeviceAsync(device.DeviceId, cancellationToken), cancellationToken).ConfigureAwait(false);
+        var linksRead = Sources.TryAsync(() => client.Links.ListForDeviceAsync(device.DeviceId, cancellationToken), cancellationToken);
+        var statisticsRead = Sources.TryAsync(() => client.Ports.GetStatisticsAsync(port.PortId, cancellationToken), cancellationToken);
+        await Task.WhenAll(linksRead, statisticsRead).ConfigureAwait(false);
+        var (links, statistics) = (linksRead.Result, statisticsRead.Result);
         cancellationToken.ThrowIfCancellationRequested();
         var neighbours = links.Value?.Where(l => l.LocalPortId == port.PortId)
             .Select(l => new PortNeighbour(Clean(l.Protocol), Clean(l.RemoteHostname), Clean(l.RemotePort), Clean(l.RemotePlatform), l.RemoteDeviceId)).ToList();
+        var unavailable = new List<Unavailable>();
+        if (links.Error is { } linksError) unavailable.Add(new("neighbours", linksError));
+        if (statistics.Error is { } statisticsError) unavailable.Add(new("discards", statisticsError));
+        else if (statistics.Value is null) unavailable.Add(new("discards", "LibreNMS no longer has this port."));
+        var discards = statistics.Value is { } read ? Discards(read) : null;
         var data = new PortStatusData(DeviceSummary.Redacted(device, options, redactor),
             new PortReading(port.PortId, Clean(port.IfName), Clean(port.IfDescr), Clean(port.IfAlias), Clean(port.IfAdminStatus), Clean(port.IfOperStatus),
                 port.IfSpeed is { } bps ? bps / 1_000_000 : null, Clean(port.IfDuplex), port.IfMtu, port.IfVlan,
                 port.Vlans.Count > 0 ? port.Vlans.Select(v => new PortVlan(v.Vlan, v.Untagged)).ToList() : null,
                 Mbps(port.IfInOctetsRate), Mbps(port.IfOutOctetsRate), PortProblem.Round(port.IfInErrorsRate), PortProblem.Round(port.IfOutErrorsRate),
-                port.IfInErrorsDelta, port.IfOutErrorsDelta, port.Disabled ? true : null), neighbours,
-            links.Error is { } error ? new[] { new Unavailable("neighbours", error) } : null);
+                port.IfInErrorsDelta, port.IfOutErrorsDelta, port.Disabled ? true : null)
+            { Discards = discards }, neighbours,
+            unavailable.Count > 0 ? unavailable : null);
 
         var state = DeviceHealth.IsDownWhileEnabled(port) ? "down while enabled"
             : port.IsUp ? "up"
             : string.Equals(port.IfAdminStatus, "down", StringComparison.OrdinalIgnoreCase) ? "administratively down"
             : "not up";
         var errors = DeviceHealth.ErrorRate(port) > 0 ? ", counting errors" : string.Empty;
-        return new($"Port is {state}{errors}.", data);
+        var dropping = discards?.In?.LastPoll > 0 || discards?.Out?.LastPoll > 0 ? ", discarding packets" : string.Empty;
+        return new($"Port is {state}{errors}{dropping}.", data);
+    }
+
+    private static PortDiscards Discards(PortStatistics statistics)
+    {
+        static DiscardCount? Count(PortCounter counter) => counter.Total is { } total
+            ? new(total, counter.Change, PortProblem.Round(counter.PerSecond), counter.WasReset ? true : null) : null;
+        var (inbound, outbound) = (Count(statistics.Discards.In), Count(statistics.Discards.Out));
+        int? seconds = statistics.Port.AdditionalData?.TryGetValue("poll_period", out var period) == true
+            && period.ValueKind == JsonValueKind.Number && period.TryGetInt32(out var value) && value > 0 ? value : null;
+        return inbound is null && outbound is null
+            ? new(null, null, null, "LibreNMS doesn't report discards for this port, so whether it drops packets is unknown.")
+            : new(inbound, outbound, seconds, null);
     }
 
     private static double? Mbps(double? octetsPerSecond) => octetsPerSecond is { } o ? Math.Round(o * 8 / 1_000_000, 2) : null;

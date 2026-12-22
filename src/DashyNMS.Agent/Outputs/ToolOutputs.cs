@@ -86,7 +86,7 @@ internal sealed record DeviceSensorsData(DeviceBrief Device, IReadOnlyList<Senso
 
 /// <summary>A graph's facts beside its image, with the listings that couldn't be read.</summary>
 internal sealed record GraphData(DeviceBrief Device, GraphMetadata? Graph, GraphSensorInfo? Sensor, GraphPortInfo? Port,
-    IReadOnlyList<string>? OtherTypes, IReadOnlyList<GraphTypeInfo>? AvailableTypes, IReadOnlyList<string>? Unavailable);
+    IReadOnlyList<string>? OtherTypes, IReadOnlyList<GraphTypeInfo>? AvailableTypes, IReadOnlyList<string>? Unavailable, string? NoHistory);
 
 internal sealed record OverviewAlerts(int Open, int Faults, int Critical, int Warning, int Acknowledged, int PartlyAcknowledged, int DevicesAlerting);
 

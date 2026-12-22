@@ -154,7 +154,7 @@ public static class ToolCatalogue
         new(ToolText.DeviceDetails.Name, ToolText.DeviceDetails.Title, ToolText.DeviceDetails.Description,
             [
                 new("device", ToolParameterType.String, ToolText.DeviceDetails.Args.Device) { Required = true },
-                new("sections", ToolParameterType.StringList, ToolText.DeviceDetails.Args.Sections) { AllowedValues = ["inventory", "vlans", "fdb", "arp", "poe", "wireless", "routing", "availability", "addresses"] },
+                new("sections", ToolParameterType.StringList, ToolText.DeviceDetails.Args.Sections) { AllowedValues = ["inventory", "transceivers", "vlans", "fdb", "arp", "poe", "wireless", "routing", "availability", "addresses"] },
                 new("offset", ToolParameterType.Integer, ToolText.DeviceDetails.Args.Offset) { Default = 0, Minimum = 0 },
                 new("limit", ToolParameterType.Integer, ToolText.DeviceDetails.Args.Limit) { Default = 50, Minimum = 1, Maximum = 200 },
             ],
@@ -192,7 +192,7 @@ public static class ToolCatalogue
                 new("offset", ToolParameterType.Integer, ToolText.HealthOverview.Args.Offset) { Default = 0, Minimum = 0 },
                 new("limit", ToolParameterType.Integer, ToolText.HealthOverview.Args.Limit) { Default = 50, Minimum = 1, Maximum = 100 },
             ],
-            [ToolText.DeviceSensors.Name, ToolText.ListGroupsAndLocations.Name]),
+            [ToolText.DeviceSensors.Name, ToolText.ListGroupsAndLocations.Name, ToolText.DeviceDetails.Name]),
         new(ToolText.FirmwareVulnerabilities.Name, ToolText.FirmwareVulnerabilities.Title, ToolText.FirmwareVulnerabilities.Description,
             [
                 new("device", ToolParameterType.String, ToolText.FirmwareVulnerabilities.Args.Device),
