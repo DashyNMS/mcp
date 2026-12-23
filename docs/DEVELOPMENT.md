@@ -549,6 +549,15 @@ on it. The package records source commit `1f01a79fcab60361231107f232106a83483da5
 Its licence evidence was written by hand from the restored package and that commit;
 the MIT terms and copyright are unchanged, and so are Core's own dependencies.
 
+The move to `2.1.0-edge.39` pins both the standalone server and Shared's minimum
+to the Core package with vulnerability definitions for 167 operating systems
+(`DashyNMS/core#197`), for Desktop's bundled server, which must read the
+advisory cache with the Core version that wrote it. All four `shared-checks.yml`
+entries are aligned on it. No tool or Shared operation changes. The package
+records source commit `60156d55cecc21760ea1e43abcd552e8a9ad4226`. Its licence
+evidence was written by hand from the restored package and that commit; the MIT
+terms and copyright are unchanged, and so are Core's own dependencies.
+
 #### Publication
 
 Every channel builds and smoke-tests the multi-platform image into an OCI archive
