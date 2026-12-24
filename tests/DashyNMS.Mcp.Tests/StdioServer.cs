@@ -89,6 +89,9 @@ internal sealed class StdioServer : IDisposable
         await _process.StandardInput.FlushAsync(cancellationToken);
     }
 
+    /// <summary>The next line, whatever it is, or null once the server has exited.</summary>
+    public Task<string?> ReadLineAsync(CancellationToken cancellationToken) => _process.StandardOutput.ReadLineAsync(cancellationToken).AsTask();
+
     /// <summary>Sends a request and returns the response with the same ID, skipping any notifications in between.</summary>
     public async Task<JsonElement> RequestAsync(int id, string method, string parameters, CancellationToken cancellationToken)
     {

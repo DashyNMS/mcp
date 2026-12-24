@@ -10,6 +10,14 @@ When the server can't start, it says why in one line. Claude Desktop shows it un
 4. Look for the server's line of explanation, as above.
 5. Check whether the tool has been [turned off](../how-to/control-access.md#turn-tools-off).
 
+## It says DashyNMS isn't running
+
+DashyNMS Desktop added the server to this agent, so the app has to be open and signed in.
+
+1. Open DashyNMS, sign in and ask again.
+2. If it's already open, look under **Settings → Intelligence → Other agents**. If the agent isn't shown as added, add it again.
+3. Check that the agent runs as the same user as DashyNMS. An agent in WSL, a container or a remote session can't reach it.
+
 ## It can't reach LibreNMS
 
 1. Open the address in a browser on the computer that runs the server.

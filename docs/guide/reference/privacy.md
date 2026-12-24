@@ -28,7 +28,7 @@ Text from your network, such as a device's name or a log line, and text from ref
 
 ## What's kept
 
-- Your token and passwords are read from the environment, never logged, and sent only to the server they're for.
+- Your token and passwords are read from the environment, or from [DashyNMS Desktop](../how-to/use-with-desktop.md#use-it-from-other-agents) when it added the server to an agent. They're never logged, and sent only to the server they're for.
 - Up to 500 recent answers are kept in memory so they can be given if LibreNMS goes down. On disk they're kept only if you set `MCP_LAST_KNOWN_GOOD_DIR`, and they're encrypted. Configuration, log, graph, vulnerability, partial and redacted answers are never kept. See [old answers](../how-to/control-access.md#decide-what-happens-when-librenms-cant-be-reached).
 - Vulnerability results are kept in `MCP_VULNERABILITY_DIR`, if you turn checks on. They hold firmware versions, LibreNMS device IDs and public vulnerability details, but no device names, and they aren't encrypted.
 - The [audit trail](../how-to/control-access.md#keep-an-audit-trail) records questions and arguments, not answers. Where it goes depends on how you run the server.
