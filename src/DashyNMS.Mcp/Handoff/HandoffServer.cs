@@ -61,9 +61,10 @@ internal static class HandoffServer
         HandoffState? now = null;
         var changing = Task.CompletedTask;
         var superseded = new CancellationTokenSource();
+        using var watching = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         try
         {
-            await using var states = new HandoffClient(address).WatchAsync(cancellationToken).GetAsyncEnumerator(cancellationToken);
+            await using var states = new HandoffClient(address).WatchAsync(watching.Token).GetAsyncEnumerator(watching.Token);
             while (true)
             {
                 next ??= states.MoveNextAsync().AsTask();
@@ -80,6 +81,10 @@ internal static class HandoffServer
                 {
                     Console.Error.WriteLine("The network tools stopped unexpectedly.");
                     await superseded.CancelAsync().ConfigureAwait(false);
+
+                    // An enumerator can't be disposed while it is still being waited on.
+                    await watching.CancelAsync().ConfigureAwait(false);
+                    await ((Task)next).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
                     return;
                 }
 
@@ -100,6 +105,9 @@ internal static class HandoffServer
                 await FinishAsync(changing).ConfigureAwait(false);
                 superseded.Dispose();
                 superseded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+                // One due for the settings just replaced has nothing left to try.
+                retry = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 changing = ChangeAsync(old, now, superseded.Token);
             }
         }

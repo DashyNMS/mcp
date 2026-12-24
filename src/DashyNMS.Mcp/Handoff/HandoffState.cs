@@ -9,7 +9,8 @@ internal sealed record HandoffState(IReadOnlyDictionary<string, string>? Setting
 {
     public const string NotRunning = "DashyNMS isn't running on this computer. Open DashyNMS and sign in, then ask again.";
     public const string SignedOut = "DashyNMS is open but isn't signed in to LibreNMS. Sign in to DashyNMS, then ask again.";
-    public const string TurnedOff = "DashyNMS isn't sharing its network tools with other agents. Turn them on in DashyNMS under Settings › Intelligence.";
+    // These go to stderr too, which a Windows console can only show in plain ASCII.
+    public const string TurnedOff = "DashyNMS isn't sharing its network tools with other agents. Turn them on in its Intelligence settings.";
     public const string NotReady = "DashyNMS's settings can't be used by its network tools. Open Settings in DashyNMS and correct them, then ask again.";
     public const string Refused = "DashyNMS refused to share its connection with this agent.";
     public const string DifferentUser = "DashyNMS is running as a different user of this computer, so it can't share its connection.";

@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using DashyNMS.Agent;
 using DashyNMS.Agent.Catalogue;
 using DashyNMS.Agent.Redaction;
 using DashyNMS.Mcp.Auditing;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -68,9 +70,12 @@ public static class ToolCallFilters
     internal const string NoWebSearch = "The person has turned web search off for their network's data: never put anything these tools return, such as a device name, address or configuration, in a web search or a web address.";
 
     /// <summary>
-    /// Says so after each result, in a block of its own. An assistant reads a
-    /// server's instructions once, but the setting can change during a session.
+    /// Says so with each result, because an assistant reads a server's
+    /// instructions once, but the setting can change during a session. It goes in
+    /// a block of its own and in the structured content: many agents give the
+    /// model only the structured content when there is any.
     /// </summary>
+    /// <remarks>Added before <see cref="WithStructuredContent"/>, so that has run by the time this adds to it.</remarks>
     internal static IMcpServerBuilder WithoutWebSearch(this IMcpServerBuilder builder)
         => builder.WithRequestFilters(filters => filters.AddCallToolFilter(next => async (context, cancellationToken) =>
         {
@@ -78,6 +83,12 @@ public static class ToolCallFilters
             if (result.IsError != true && context.Params?.Name != ToolText.DashynmsHelp.Name)
             {
                 result.Content = [.. result.Content, new TextContentBlock { Text = NoWebSearch }];
+                if (result.StructuredContent is { ValueKind: JsonValueKind.Object } structured)
+                {
+                    var noted = JsonObject.Create(structured)!;
+                    noted["web_search"] = NoWebSearch;
+                    result.StructuredContent = JsonSerializer.SerializeToElement(noted, McpJsonUtilities.DefaultOptions);
+                }
             }
 
             return result;

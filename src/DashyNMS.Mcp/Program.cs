@@ -8,7 +8,7 @@ if (Environment.GetEnvironmentVariable(HandoffClient.AddressKey) is { } handoff 
 {
     if (!HandoffClient.IsAddress(handoff.Trim()))
     {
-        Console.Error.WriteLine($"{HandoffClient.AddressKey} isn't an address DashyNMS uses. Add DashyNMS to this agent again from Settings › Intelligence.");
+        Console.Error.WriteLine($"{HandoffClient.AddressKey} isn't an address DashyNMS uses. Add DashyNMS to this agent again from its Intelligence settings.");
         return 2;
     }
 

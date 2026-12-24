@@ -127,12 +127,12 @@ internal static class ServerSetup
 
             return new ToolCallAudit(sinks, provider.GetRequiredService<AuditRedactor>(), options.Transport == McpTransport.Http ? "http" : "stdio", TimeProvider.System);
         });
-        server.WithStructuredContent();
         if (!options.WebSearch)
         {
             server.WithoutWebSearch();
         }
 
+        server.WithStructuredContent();
         if (options.Unavailable is { } unavailable)
         {
             server.WithNothingToAsk(unavailable, options.MaxResultBytes);

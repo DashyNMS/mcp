@@ -193,6 +193,10 @@ public sealed class HandoffTests
         Assert.Empty(elsewhere.Requests);
 
         // Asked with each result, so turning it on in the app takes the request away mid-session.
+        // In the structured content too, the only part many agents pass on.
+        var structured = (await server.RequestAsync(30, "tools/call", $$"""{"name":"find_device","arguments":{{FindCore}}}""", cts.Token)).GetProperty("result").GetProperty("structuredContent");
+        Assert.Contains("turned web search off", structured.GetProperty("web_search").GetString(), StringComparison.Ordinal);
+        Assert.True(structured.TryGetProperty("data", out _));
         async Task<string> TextsAsync(int id) => (await server.RequestAsync(id, "tools/call", $$"""{"name":"find_device","arguments":{{FindCore}}}""", cts.Token)).GetProperty("result").GetProperty("content").GetRawText();
         Assert.Contains("turned web search off", await TextsAsync(4), StringComparison.Ordinal);
         await app.TellAsync(HandoffApp.Settings(librenms.Root.ToString(), FixtureServer.Token, (McpOptions.WebSearchKey, "on")));
