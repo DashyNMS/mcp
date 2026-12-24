@@ -52,6 +52,7 @@ internal static class ServerSetup
 
         services.AddAdvisorySource(options);
 
+        var resultBytes = options.MaxResultBytes - (options.WebSearch ? 0 : ToolCallFilters.NoWebSearchBytes);
         services.AddSingleton(options);
         services.AddSingleton(_ => new AuditRedactor(new Redactor(), options.Secrets));
         services.AddSingleton<LibreNmsStartup>();
@@ -60,7 +61,7 @@ internal static class ServerSetup
             options.HelpRefresh));
         services.AddDashyNmsAgent(new AgentOptions
         {
-            MaxResultBytes = options.MaxResultBytes,
+            MaxResultBytes = resultBytes,
             MaxConcurrentRequests = options.MaxConcurrentRequests,
             // Inside the minute most clients give a tool call, with room for the rest of it.
             SensorSweepBudget = TimeSpan.FromSeconds(20),
@@ -151,7 +152,7 @@ internal static class ServerSetup
                 options.LastKnownGoodDirectory,
                 provider.GetRequiredService<TimeProvider>(),
                 provider.GetRequiredService<ILogger<LastKnownGood>>()));
-            server.WithLastKnownGood(provider => new LastKnownGoodFilter(provider.GetRequiredService<LastKnownGood>(), new Redactor(), options.MaxResultBytes));
+            server.WithLastKnownGood(provider => new LastKnownGoodFilter(provider.GetRequiredService<LastKnownGood>(), new Redactor(), resultBytes));
         }
 
         return server;

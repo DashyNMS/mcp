@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using DashyNMS.Agent.Tests;
 using DashyNMS.Mcp.Handoff;
@@ -223,6 +224,43 @@ public sealed class HandoffTests
     [Fact]
     public void A_socket_path_the_system_has_no_room_for_isnt_an_address()
         => Assert.False(HandoffClient.IsAddress((OperatingSystem.IsWindows() ? "" : "/tmp/") + new string('a', 201)));
+
+    /// <summary>As a different user's socket is when they haven't opened it to everyone: the system refuses before there's an owner to check.</summary>
+    [Fact]
+    public async Task A_socket_this_user_may_not_open_is_a_reason_not_a_crash()
+    {
+        if (OperatingSystem.IsWindows() || Environment.UserName == "root")
+        {
+            return;
+        }
+
+        await using var app = HandoffApp.Start(HandoffApp.Refusal("off"));
+        while (!File.Exists(app.Address))
+        {
+            await Task.Delay(10);
+        }
+
+        File.SetUnixFileMode(app.Address, UnixFileMode.None);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await using var states = new HandoffClient(app.Address).WatchAsync(cts.Token).GetAsyncEnumerator(cts.Token);
+        Assert.True(await states.MoveNextAsync());
+        Assert.Equal(HandoffState.DifferentUser, states.Current.Reason);
+    }
+
+    [Fact]
+    public async Task A_result_at_its_size_limit_still_has_room_for_the_web_search_request()
+    {
+        using var librenms = LibreNms("core-" + new string('x', 5000) + ".example.net");
+        await using var app = HandoffApp.Start(HandoffApp.Settings(librenms.Root.ToString(), FixtureServer.Token,
+            (McpOptions.WebSearchKey, "off"), (McpOptions.MaxResultBytesKey, "1024")));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var server = StdioServer.Start(Agent(app.Address));
+        await server.InitializeAsync(cts.Token);
+        var structured = (await server.RequestAsync(2, "tools/call", $$"""{"name":"find_device","arguments":{{FindCore}}}""", cts.Token)).GetProperty("result").GetProperty("structuredContent");
+        Assert.True(structured.TryGetProperty("web_search", out _));
+        Assert.InRange(Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(structured)), 1, 1024);
+        Assert.Contains("unencrypted", await server.StopAsync(cts.Token), StringComparison.Ordinal);
+    }
 
     [Fact]
     public async Task A_token_LibreNMS_refuses_is_put_right_in_the_app()

@@ -69,6 +69,9 @@ public static class ToolCallFilters
     /// <summary>What the assistant is asked while the person has web search off for their network's data.</summary>
     internal const string NoWebSearch = "The person has turned web search off for their network's data: never put anything these tools return, such as a device name, address or configuration, in a web search or a web address.";
 
+    /// <summary>Kept free in each result for <see cref="WithoutWebSearch"/>, so the limit on a result's size holds with it: the text, and its name and punctuation.</summary>
+    internal static int NoWebSearchBytes { get; } = JsonSerializer.SerializeToUtf8Bytes(new { web_search = NoWebSearch }, McpJsonUtilities.DefaultOptions).Length;
+
     /// <summary>
     /// Says so with each result, because an assistant reads a server's
     /// instructions once, but the setting can change during a session. It goes in

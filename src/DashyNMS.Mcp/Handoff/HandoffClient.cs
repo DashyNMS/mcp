@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Security;
 using System.Text;
@@ -91,10 +92,12 @@ internal sealed class HandoffClient(string address)
             await pipe.ConnectAsync(ConnectTimeout, cancellationToken).ConfigureAwait(false);
             return (pipe, string.Empty);
         }
-        catch (Exception ex) when (ex is TimeoutException or IOException or UnauthorizedAccessException or SecurityException)
+        catch (Exception ex) when (ex is TimeoutException or IOException or UnauthorizedAccessException or SecurityException or SocketException)
         {
+            // A socket this user may not even open is a SocketException, not the others.
             await pipe.DisposeAsync().ConfigureAwait(false);
-            return (null, ex is UnauthorizedAccessException or SecurityException ? HandoffState.DifferentUser : HandoffState.NotRunning);
+            return (null, ex is UnauthorizedAccessException or SecurityException or SocketException { SocketErrorCode: SocketError.AccessDenied }
+                ? HandoffState.DifferentUser : HandoffState.NotRunning);
         }
         catch
         {

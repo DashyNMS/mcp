@@ -186,6 +186,11 @@ internal static class HandoffServer
             if (options is { Transport: McpTransport.Stdio, HasConnection: true })
             {
                 options.FromApp = true;
+                foreach (var warning in options.Warnings)
+                {
+                    Console.Error.WriteLine("Warning: " + warning);
+                }
+
                 var host = new HandoffHost(options);
                 try
                 {
@@ -215,8 +220,16 @@ internal static class HandoffServer
 
         Console.Error.WriteLine(reason);
         var without = new HandoffHost(McpOptions.Without(reason));
-        await without.StartAsync(session.FromServer, cancellationToken).ConfigureAwait(false);
-        return without;
+        try
+        {
+            await without.StartAsync(session.FromServer, cancellationToken).ConfigureAwait(false);
+            return without;
+        }
+        catch
+        {
+            await without.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     /// <summary>Null once connected, or when LibreNMS isn't answering: the tools then say so, and work again when it does.</summary>

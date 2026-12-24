@@ -72,7 +72,7 @@ Log through `AddDashyNmsLogging`. It writes each entry as one escaped, redacted 
 
 ### Handoff from DashyNMS
 
-DashyNMS Desktop adds the bundled server to other agents with one setting, `DASHYNMS_HANDOFF`: a named pipe's name on Windows, a Unix socket's full path elsewhere. It isn't a secret. When it's set, `Program` hands over to `Handoff/HandoffServer`, which takes every other setting from the app and none from the environment.
+DashyNMS Desktop adds the bundled server to other agents with one setting, `DASHYNMS_HANDOFF`: a named pipe's name on Windows (up to 200 ASCII letters, digits, `-`, `.` and `_`), a Unix socket's full path elsewhere (up to 103 bytes on macOS, 107 on Linux). The server exits on anything else. It isn't a secret. When it's set, `Program` hands over to `Handoff/HandoffServer`, which takes every other setting from the app and none from the environment.
 
 - **Protocol:** UTF-8 JSON, one object a line. The server sends `{"protocol":1}`. The app answers `{"protocol":1,"settings":{…}}`, with the environment variables' names as keys and text values, or `{"protocol":1,"refused":"signed-out"}` (also `off` and `settings`). The connection stays open. The app sends another line when anything changes, and closing it withdraws the settings.
 - **Who's at the other end:** both ends open the pipe with `PipeOptions.CurrentUserOnly`, which checks the owner before anything is read. It doesn't tell one program of the same user from another.
