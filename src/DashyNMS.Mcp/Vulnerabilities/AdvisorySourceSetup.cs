@@ -13,7 +13,7 @@ internal static class AdvisorySourceSetup
     /// </summary>
     public static void AddAdvisorySource(this IServiceCollection services, McpOptions options)
     {
-        if (Handoff(Environment.GetEnvironmentVariable) is { } handoff)
+        if (Handoff(options.Lookup) is { } handoff)
         {
             services.AddSingleton<IAdvisorySource>(handoff);
         }

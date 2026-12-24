@@ -70,6 +70,15 @@ Log through `AddDashyNmsLogging`. It writes each entry as one escaped, redacted 
 - Clients on protocol revisions before 2026-07-28 get a session, because they name themselves only once, at `initialize`. The SDK ties each session to the token's label and answers `403` to any other. Newer clients are served statelessly.
 - The readiness check is Core's connection test, outside the request cap, single-flight and kept for 15 seconds.
 
+### Handoff from DashyNMS
+
+DashyNMS Desktop adds the bundled server to other agents with one setting, `DASHYNMS_HANDOFF`: a named pipe's name on Windows, a Unix socket's full path elsewhere. It isn't a secret. When it's set, `Program` hands over to `Handoff/HandoffServer`, which takes every other setting from the app and none from the environment.
+
+- **Protocol:** UTF-8 JSON, one object a line. The server sends `{"protocol":1}`. The app answers `{"protocol":1,"settings":{…}}`, with the environment variables' names as keys and text values, or `{"protocol":1,"refused":"signed-out"}` (also `off` and `settings`). The connection stays open. The app sends another line when anything changes, and closing it withdraws the settings.
+- **Who's at the other end:** both ends open the pipe with `PipeOptions.CurrentUserOnly`, which checks the owner before anything is read. It doesn't tell one program of the same user from another.
+- **Sessions outlive servers:** each change gets a new in-memory server. `HandoffSession` repeats the handshake for it and asks it whatever is unanswered. That's safe only while every tool is read-only: a write tool would need to be left out.
+- **Failing closed:** with no settings, every tool is listed and answers with the reason, except `dashynms_help`. Reasons are fixed text and never quote the app.
+
 ### Building without HTTP
 
 `-p:McpHttpTransport=false` leaves out `Http/`, `ModelContextProtocol.AspNetCore` and ASP.NET Core's shared framework. DashyNMS desktop bundles the server that way: it only uses stdio, the installers stay smaller, and what it ships can't open a port. CI's `stdio-only` job publishes it as desktop does. `MCP_TRANSPORT=http` stops such a build at startup.

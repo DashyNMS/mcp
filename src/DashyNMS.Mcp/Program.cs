@@ -1,6 +1,19 @@
 using DashyNMS.Mcp;
+using DashyNMS.Mcp.Handoff;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+
+// Started by an agent that DashyNMS was added to (#201): everything else comes from the app.
+if (Environment.GetEnvironmentVariable(HandoffClient.AddressKey) is { } handoff && !string.IsNullOrWhiteSpace(handoff))
+{
+    if (!HandoffClient.IsAddress(handoff.Trim()))
+    {
+        Console.Error.WriteLine($"{HandoffClient.AddressKey} isn't an address DashyNMS uses. Add DashyNMS to this agent again from Settings › Intelligence.");
+        return 2;
+    }
+
+    return await HandoffServer.RunAsync(handoff.Trim(), Console.OpenStandardInput(), Console.OpenStandardOutput());
+}
 
 // The environment only, not the host's whole configuration: that also reads
 // appsettings.json from the working directory and the command line, so a

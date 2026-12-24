@@ -1,3 +1,4 @@
+using DashyNMS.Mcp.Handoff;
 using DesktopNMS.Core.Api;
 using DesktopNMS.Core.Security;
 using Microsoft.Extensions.Logging;
@@ -47,6 +48,39 @@ public sealed class LibreNmsStartup(ILibreNmsClient client, ILogger<LibreNmsStar
             result.SystemInfo?.LocalVersion ?? "(unknown version)",
             connection.WebRoot.Host,
             result.UsedBackupAddress ? " through the backup address" : string.Empty);
+        return null;
+    }
+
+    /// <summary>
+    /// The same check for settings from the app (#201), which is where anything
+    /// wrong is put right: a refusal says so in those terms, and a LibreNMS that
+    /// doesn't answer in <paramref name="limit"/> is left for the tools to report.
+    /// </summary>
+    internal async Task<string?> ConnectForHandoffAsync(LibreNmsConnection connection, TimeSpan limit, CancellationToken cancellationToken)
+    {
+        using var check = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        check.CancelAfter(limit);
+        ConnectionTestResult? result = null;
+        try
+        {
+            result = await client.TestAsync(connection, check.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("LibreNMS hasn't answered yet.");
+        }
+
+        if (result?.UntrustedCertificate is not null)
+        {
+            return HandoffState.UntrustedCertificate;
+        }
+
+        if (result?.IsAuthenticationFailure == true)
+        {
+            return HandoffState.TokenRefused;
+        }
+
+        client.Connect(connection, startOnBackup: result?.UsedBackupAddress == true);
         return null;
     }
 

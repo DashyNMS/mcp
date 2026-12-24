@@ -50,6 +50,7 @@ public sealed class McpOptions
     public const string GraylogTrustedCerts = "GRAYLOG_TRUSTED_CERTS";
     public const string MaxResultBytesKey = "MCP_MAX_RESULT_BYTES";
     public const string ConfigTextKey = "MCP_CONFIG_TEXT";
+    public const string WebSearchKey = "MCP_WEB_SEARCH";
     public const string MaxConcurrentRequestsKey = "MCP_MAX_CONCURRENT_REQUESTS";
     public const string ToolsAllow = "MCP_TOOLS_ALLOW";
     public const string ToolsDeny = "MCP_TOOLS_DENY";
@@ -207,6 +208,35 @@ public sealed class McpOptions
     public string? VulnerabilityDirectory { get; private init; }
 
     /// <summary>
+    /// Whether the person lets their network's data into web searches. This server
+    /// never searches the web; an assistant might, so with this off its
+    /// instructions and each result ask it not to. It's a request, not something enforced here.
+    /// </summary>
+    public bool WebSearch { get; private init; } = true;
+
+    /// <summary>Why DashyNMS hasn't given this server a connection (#201), or null when it isn't waiting for one.</summary>
+    internal string? Unavailable { get; private init; }
+
+    /// <summary>Whether the app can change these settings during an agent's session (#201), whose instructions are only read once.</summary>
+    internal bool FromApp { get; set; }
+
+    /// <summary>Where the settings came from: the environment, or the app's handoff. For the paths an app adds, which aren't a person's to set.</summary>
+    internal Func<string, string?> Lookup { get; private init; } = _ => null;
+
+    /// <summary>
+    /// Options for a server with nothing to ask (#201): every tool listed, none
+    /// of them able to answer.
+    /// </summary>
+    internal static McpOptions Without(string reason)
+        => new(null, true, null, null, null, GraylogSettings.DefaultQueryField, false, DefaultMaxResultBytes, DashyNMS.Agent.ConfigText.Off, new AppSettings())
+        {
+            Tools = ToolPolicy.Parse(null, null, []),
+            MaxConcurrentRequests = DashyNMS.Agent.AgentOptions.DefaultMaxConcurrentRequests,
+            Unavailable = reason,
+            FromApp = true,
+        };
+
+    /// <summary>
     /// Everything one of those answers depends on: the LibreNMS account, the
     /// settings that shape a result, and the build that shaped it. Holds the
     /// token, so it's only ever made into keys.
@@ -357,6 +387,7 @@ public sealed class McpOptions
         var lastKnownGoodHours = ParseInt(lookup, LastKnownGoodHoursKey, DefaultLastKnownGoodHours, minimum: 1, problems, MaximumLastKnownGoodHours);
         var lastKnownGoodDirectory = ParseDirectory(lookup, LastKnownGoodDirectoryKey, problems);
         var helpRefresh = ParseBool(lookup, HelpRefreshKey, fallback: false, problems);
+        var webSearch = ParseBool(lookup, WebSearchKey, fallback: true, problems);
         var vulnerabilityDirectory = ParseVulnerabilityChecks(lookup, problems);
         var resourcesDirectory = ParseDirectory(lookup, ResourcesDirectoryKey, problems);
         if (resourcesDirectory is not null && !Directory.Exists(resourcesDirectory))
@@ -405,6 +436,8 @@ public sealed class McpOptions
             LastKnownGood = lastKnownGood && !withoutLibreNms ? TimeSpan.FromHours(lastKnownGoodHours) : null,
             LastKnownGoodDirectory = lastKnownGood && !withoutLibreNms ? lastKnownGoodDirectory : null,
             HelpRefresh = helpRefresh,
+            WebSearch = webSearch,
+            Lookup = lookup,
             VulnerabilityDirectory = withoutLibreNms ? null : vulnerabilityDirectory,
         };
     }
