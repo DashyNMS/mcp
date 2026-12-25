@@ -64,7 +64,7 @@ Name a device however you know it: hostname, display name, IP address or LibreNM
 ### Help and starting points
 
 - **How do I do that in DashyNMS?** Answers how-to questions about DashyNMS Desktop, DashyNMS Mobile and this server from their user guides, and names the product and release each answer describes. It doesn't need LibreNMS. *(`dashynms_help`)*
-- **Where do I start?** Three prompts in your client's prompt menu take the assistant through the right tools in order: *Investigate this device*, *Morning check: what's down and why* and *What changed before this alert?* Point [`MCP_RESOURCES_DIR`](#your-own-reference-files) at a folder of your own runbooks, naming conventions or site notes, and your client can attach those too.
+- **Where do I start?** Four prompts in your client's prompt menu take the assistant through the right tools in order: *Network status*, *Investigate this device*, *Morning check: what's down and why* and *What changed before this alert?* Point [`MCP_RESOURCES_DIR`](#your-own-reference-files) at a folder of your own runbooks, naming conventions or site notes, and your client can attach those too.
 
 Long lists come back a page at a time, so a broad question still gets a complete answer. A window can reach back up to a month. On a busy network, a filter such as an event type lets the answer look further back through the logs. When the server couldn't read a whole window, the answer says which part is missing.
 

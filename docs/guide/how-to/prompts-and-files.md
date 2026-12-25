@@ -2,8 +2,9 @@
 
 ## Start from a prompt
 
-Three prompts appear in your assistant's prompt menu. Each one takes it through the right tools in order:
+Four prompts appear in your assistant's prompt menu. Each one takes it through the right tools in order:
 
+- **Network status**: a short answer on what's down and why, for the whole network or one device group or location
 - **Investigate this device**
 - **Morning check: what's down and why**
 - **What changed before this alert?**
