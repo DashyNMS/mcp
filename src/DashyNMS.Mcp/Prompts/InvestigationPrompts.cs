@@ -92,15 +92,15 @@ public static class InvestigationPrompts
             a => $"Give a short status of the network{Where(a)} as it is now: what is down, and why.",
             [
                 new(ToolText.NetworkOverview.Name, a => IsScoped(a)
-                    ? "for the network as a whole; the steps after it narrow to what was asked for."
+                    ? "for the network as a whole. Its counts are never those of the part asked about."
                     : "for what's up and down, where, and how many alerts are open."),
 
                 // The overview's counts can't be narrowed, and a device can be down without an alert.
-                new(ToolText.FindDevice.Name, a => "with status down" + With(a) + ", for the devices that are down there.", IsScoped),
+                new(ToolText.FindDevice.Name, a => "with status down" + With(a) + ", for the devices that are down there. page.total counts them all, so one page is enough.", IsScoped),
                 new(ToolText.ActiveAlerts.Name, a => "for what's alerting now" + With(a) + ". It's worst first with totals for every page, so one page is enough."),
                 new(ToolText.DeviceHealth.Name, _ => "for the worst devices, at most three: those that are down first, then those with the worst alerts. Leave it out if nothing is down or alerting."),
             ],
-            Report: "Then answer in a few lines someone could read at a glance. Start with one line on the overall state: how many devices are down and alerts open. If one group or location was asked about, give its own numbers, not the whole network's. " +
+            Report: "Then answer in a few lines someone could read at a glance. Start with one line on the overall state: how many devices are down and alerts open. If one group or location was asked about, give its own numbers, not the whole network's, and say which you couldn't get. " +
                 "Then give one line for each thing that needs attention, worst first: the device and its ID, what is wrong, since when, and the likely cause, marked as a guess unless the tools show it. " +
                 "Count the rest rather than list it, say when a device is in maintenance, and say in a line what couldn't be read or is stale. If nothing is wrong, one line is enough."),
         new(
