@@ -38,13 +38,22 @@ RUNTIME_PREFIXES = ('microsoft.extensions.', 'system.')
 supplements = Path(__file__).resolve().parents[1] / 'docs/dependency-licences'
 
 
-def validate_download_url(url, redirect=False):
+# Where GitHub Packages keeps NuGet packages. Named in full: anyone can have an
+# account under blob.core.windows.net.
+PACKAGE_HOST = 'nuget.pkg.github.com'
+PACKAGE_STORAGE_HOST = 'nugetregistryv2prod.blob.core.windows.net'
+
+
+def validate_download_url(url, redirected_from=None):
     parsed = urlsplit(url)
     host = parsed.hostname or ''
-    initial_hosts = {'api.nuget.org', 'nuget.pkg.github.com', 'raw.githubusercontent.com'}
-    # GitHub Packages uses signed URLs on GitHub's storage hosts. Keep those
-    # redirects, but never permit an arbitrary host or an HTTPS downgrade.
-    allowed = host in initial_hosts or (redirect and host.endswith('.githubusercontent.com'))
+    initial_hosts = {'api.nuget.org', PACKAGE_HOST, 'raw.githubusercontent.com'}
+    # GitHub Packages uses signed URLs on storage hosts. Keep those redirects,
+    # but never permit an arbitrary host or an HTTPS downgrade.
+    allowed = (host in initial_hosts
+               or (redirected_from is not None and host.endswith('.githubusercontent.com'))
+               or (host == PACKAGE_STORAGE_HOST and redirected_from is not None
+                   and urlsplit(redirected_from).hostname == PACKAGE_HOST))
     if (parsed.scheme != 'https' or not allowed or parsed.username is not None
             or parsed.password is not None or parsed.port not in (None, 443)):
         raise ValueError('Only reviewed HTTPS package, source and GitHub storage hosts are permitted')
@@ -52,7 +61,7 @@ def validate_download_url(url, redirect=False):
 
 class PackageRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        validate_download_url(newurl, redirect=True)
+        validate_download_url(newurl, redirected_from=req.full_url)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
