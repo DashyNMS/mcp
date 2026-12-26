@@ -1,6 +1,6 @@
 {
-  "package": "dashynms.core/2.1.0-nightly.29",
-  "packageSha256": "5cf5307ff5005391ec0030a7e22a6f9ef62b9cf2a9dda50e8b8a821fd1c1b8ab",
+  "package": "dashynms.core/2.1.0",
+  "packageSha256": "6828c98e70f22617134ee06bf8f796ebe6e7ff072819c7fb17c164fcc0826806",
   "upstreamRepository": "https://github.com/DashyNMS/core",
   "upstreamRevision": "0d14065c3c011d3cb7cf6e2f3fb766af699f284f",
   "files": {
