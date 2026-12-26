@@ -569,6 +569,18 @@ records source commit `60156d55cecc21760ea1e43abcd552e8a9ad4226`. Its licence
 evidence was written by hand from the restored package and that commit; the MIT
 terms and copyright are unchanged, and so are Core's own dependencies.
 
+The move from `2.1.0-edge.39` to `2.1.0-nightly.29` pins both the standalone server
+and Shared's minimum to the nightly expected to become Core 2.1.0, and aligns all
+four `shared-checks.yml` entries on it. It holds `DashyNMS/core#199` (local models
+and attached context for Intelligence), `DashyNMS/core#202` (sensor readings after a
+refusal, in `SensorMonitor`) and a documentation change. MCP uses none of the changed
+types, so no tool or Shared operation changes. A nightly ranks above every edge
+package of the same version, so a host pinned to a Core edge package must move to
+this nightly before taking a Shared package built from this pin. The package records
+source commit `0d14065c3c011d3cb7cf6e2f3fb766af699f284f`. Its licence evidence was
+written by hand from the restored package and that commit; the MIT terms and
+copyright are unchanged, and so are Core's own dependencies.
+
 #### Publication
 
 Every channel builds and smoke-tests the multi-platform image into an OCI archive
