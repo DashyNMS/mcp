@@ -581,6 +581,15 @@ source commit `0d14065c3c011d3cb7cf6e2f3fb766af699f284f`. Its licence evidence w
 written by hand from the restored package and that commit; the MIT terms and
 copyright are unchanged, and so are Core's own dependencies.
 
+The move to `2.1.0` pins both the standalone server and Shared's minimum to the
+published `DashyNMS.Core` `2.1.0` release, and aligns all four `shared-checks.yml`
+entries on it. The release and `2.1.0-nightly.29` are built from the same commit,
+`0d14065c3c011d3cb7cf6e2f3fb766af699f284f`, so MCP and Shared behaviour are
+unchanged. The package matches the
+[Core release build](https://github.com/DashyNMS/core/actions/runs/52015977114).
+Its licence evidence was written by hand from the restored package and that commit;
+the MIT terms and copyright are unchanged, and so are Core's own dependencies.
+
 #### Publication
 
 Every channel builds and smoke-tests the multi-platform image into an OCI archive
