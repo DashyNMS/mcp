@@ -28,7 +28,10 @@ check until the new versions have supplements. Generate them with:
 python3 scripts/fetch-dependency-licences.py microsoft.extensions.hosting/10.0.14 ...
 ```
 
-DashyNMS packages need `DASHYNMS_PACKAGES_TOKEN`. The script only knows the
+DashyNMS packages need `DASHYNMS_PACKAGES_TOKEN`. GitHub Packages redirects their
+downloads to its own storage, which the script accepts only from there and never
+sends the token to. If GitHub moves that storage, the script stops: check the new
+host before adding it. The script only knows the
 upstream layout of repositories it has been reviewed against; add a mapping
 after checking a new repository's licence and notice files. Review the diff,
 in particular any licence text that changed, and delete supplements for versions

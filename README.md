@@ -40,16 +40,17 @@ Name a device however you know it: hostname, display name, IP address or LibreNM
 
 - **Find anything.** Search by part of a name, an IP address or a MAC address, or list devices by status, device group or location: "which devices are down at the north site?" The server looks a MAC up in LibreNMS's ARP tables, so you find the router or switch that saw it. *(`find_device`, `list_groups_and_locations`)*
 - **Is it OK?** One answer per device: whether it's up, down, disabled, ignored or not reported, its uptime and maintenance, open alerts, CPU, memory, the fullest storage, and any ports that are down or counting errors. *(`device_health`)*
-- **What's on that port?** Its state, speed, VLANs, traffic, errors and description, and the neighbour LibreNMS sees on it over LLDP or CDP. *(`port_status`)*
-- **Everything else about a device.** Its inventory with models and serials, VLANs with their tagged and untagged ports, MAC and ARP tables, PoE budget, wireless, BGP and OSPF, availability over periods from a day to a year, and its own IP addresses. Ask for only the parts you need. *(`device_details`)*
+- **What's on that port?** Its state, speed, VLANs, traffic, errors, discards and description, and the neighbour LibreNMS sees on it over LLDP or CDP. *(`port_status`)*
+- **Everything else about a device.** Its inventory with models and serials, optical modules with their light levels and limits, VLANs with their tagged and untagged ports, MAC and ARP tables, PoE budget, wireless, BGP and OSPF, availability over periods from a day to a year, and its own IP addresses. Ask for only the parts you need. *(`device_details`)*
 - **What's it connected to?** Every LLDP and CDP neighbour of a device, including ones that report it when it doesn't report them back. *(`device_neighbours`)*
 - **Where is this plugged in?** Follow a MAC or IP address to the switch and edge port it's on, with the port's description, VLAN and state, and the switches in between. The trace skips ports that link to other switches, and if more than one port could be the answer it lists them instead of guessing. *(`trace_endpoint`)*
-- **Show me the graph.** A device's, a port's or a single sensor's LibreNMS graph, as an image in the chat. That covers traffic, CPU, memory, ping, temperatures and the rest, or one temperature or optic on its own scale. Choose a period from the last hour to the last year, or any two times. *(`graph`)*
+- **Show me the graph.** A device's, a port's or a single sensor's LibreNMS graph, as an image in the chat. That covers traffic, CPU, memory, ping, temperatures and the rest, a port's errors, discards or PoE power, or one temperature or optic on its own scale. Choose a period from the last hour to the last year, or any two times. *(`graph`)*
 
 ### The whole network
 
 - **How's the network?** The dashboard's numbers in one call: devices up and down, where the outages are, alerts by severity, and ports down or counting errors. Then the busiest ports, the ports counting the most errors, and the devices with the most traffic or the most port problems. *(`network_overview`, `top_interfaces`, `top_errors`, `top_devices`)*
 - **Is anything running hot?** Temperatures, fans, optical power, voltages and other sensors, for one device or across the network, worst first. The server rates them the same way as DashyNMS's Health tab. *(`device_sensors`, `health_overview`)*
+- **Is our firmware vulnerable?** Which devices run firmware that a published CVE covers, known exploited ones first, or which devices one CVE affects. Every answer says how many devices the check settled, when, and how many it couldn't. It reads the results of a daily check that's [off until you turn it on](#vulnerability-checks). *(`firmware_vulnerabilities`)*
 - **What happened across the network?** The event log and alert log for every device over any window, newest first: "anything reboot today?" Filter by type, severity, device, group or location. *(`network_events`)*
 - **What did the logs say?** With Graylog connected, search its messages across the network or from one device, over any window of up to 31 days: "any errors from the core switches overnight?" You get the exact count and the messages over time first, then the busiest sources, levels and applications, and the newest lines. Narrow it by text, device, severity or stream. *(`search_logs`)*
 
@@ -63,7 +64,7 @@ Name a device however you know it: hostname, display name, IP address or LibreNM
 ### Help and starting points
 
 - **How do I do that in DashyNMS?** Answers how-to questions about DashyNMS Desktop, DashyNMS Mobile and this server from their user guides, and names the product and release each answer describes. It doesn't need LibreNMS. *(`dashynms_help`)*
-- **Where do I start?** Three prompts in your client's prompt menu take the assistant through the right tools in order: *Investigate this device*, *Morning check: what's down and why* and *What changed before this alert?* Point [`MCP_RESOURCES_DIR`](#your-own-reference-files) at a folder of your own runbooks, naming conventions or site notes, and your client can attach those too.
+- **Where do I start?** Four prompts in your client's prompt menu take the assistant through the right tools in order: *Network status*, *Investigate this device*, *Morning check: what's down and why* and *What changed before this alert?* Point [`MCP_RESOURCES_DIR`](#your-own-reference-files) at a folder of your own runbooks, naming conventions or site notes, and your client can attach those too.
 
 Long lists come back a page at a time, so a broad question still gets a complete answer. A window can reach back up to a month. On a busy network, a filter such as an event type lets the answer look further back through the logs. When the server couldn't read a whole window, the answer says which part is missing.
 
@@ -231,6 +232,15 @@ Every setting is an environment variable. Only `LIBRENMS_URL` and `LIBRENMS_TOKE
 | `MCP_HELP_REFRESH` | `false` | Whether `dashynms_help` may fetch the user guides for each product's release from `raw.githubusercontent.com`. When it's off, the tool uses the copies that come with the server. The request carries nothing about your network or the question, though GitHub sees this server's IP address, as any website would. |
 | `AUDIT_GELF_URL` | | A Graylog GELF input that also gets [the audit trail](#the-audit-trail). Use `https://` or `http://` for a GELF HTTP input (`/gelf` unless you give a path), or `udp://` for a GELF UDP input (port 12201 unless you give one). |
 | `AUDIT_GELF_TRUSTED_CERTS` | | As `LIBRENMS_TRUSTED_CERTS`, for `AUDIT_GELF_URL` |
+
+### Vulnerability checks
+
+| Variable | Default | What it's for |
+| --- | --- | --- |
+| `MCP_VULNERABILITY_CHECKS` | `off` | Set it to `accept-nvd-disclosure` to compare your devices' firmware with NIST's National Vulnerability Database (NVD) once a day. That sends NVD each vendor, product and firmware version you run, never a device's name or address, and downloads CISA's public list of known exploited vulnerabilities. Questions only read the stored results. |
+| `MCP_VULNERABILITY_DIR` | | The full path of a folder this server can write to, for the results. It's needed when checks are on. In Docker, use a folder in a volume, such as `/data`. |
+
+This product uses data from the NVD API but is not endorsed or certified by the NVD.
 
 ### Kept answers and reference files
 

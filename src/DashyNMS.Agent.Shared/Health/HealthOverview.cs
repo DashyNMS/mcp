@@ -3,6 +3,7 @@ using DashyNMS.Agent.Redaction;
 using DashyNMS.Agent.Summaries;
 using DesktopNMS.Core.Api;
 using DesktopNMS.Core.Configuration;
+using DesktopNMS.Core.Devices;
 using DesktopNMS.Core.Models;
 using DesktopNMS.Core.Sensors;
 
@@ -10,12 +11,28 @@ namespace DashyNMS.Agent.Health;
 
 public sealed record HealthOverviewRequest(string? Type = null, bool OnlyProblems = true, string? Group = null,
     string? Location = null, int Offset = 0, int Limit = 50);
-public sealed record HealthOverviewRow(DeviceBrief Device, SensorReading Reading);
+public sealed record HealthOverviewRow(DeviceBrief Device, SensorReading Reading)
+{
+    /// <summary>The lane an optical reading measures, on a module with several.</summary>
+    public int? Lane { get; init; }
+
+    /// <summary>For optical power only.</summary>
+    public OpticalFacts? Optical { get; init; }
+}
+
+/// <summary>How far the optical power readings in scope can be judged, on every page (#221).</summary>
+/// <param name="NoReading">LibreNMS has no current value.</param>
+/// <param name="NoLight">A value that means nothing is plugged in or lit.</param>
+/// <param name="WithoutOwnLimits">Judged, if at all, only by DashyNMS's one dBm threshold for every optic.</param>
+public sealed record OpticalTotals(int Readings, int Devices, int NoReading, int NoLight, int WithoutOwnLimits);
 public sealed record HealthTypeTotals(string Type, int Count, int Critical, int Warning);
 public sealed record HealthOverviewData(IReadOnlyList<HealthTypeTotals> Types, IReadOnlyList<HealthOverviewRow> Readings, PageInfo Page)
 {
     /// <summary>Which devices the answer covers, when they were read one by one over a limited time (#71); null when it covers them all.</summary>
     public SensorCoverage? Coverage { get; init; }
+
+    /// <summary>When only optical power was asked for.</summary>
+    public OpticalTotals? Optical { get; init; }
 }
 
 /// <summary>Which devices a sensor sweep covered (#71). Every device in scope is in exactly one count.</summary>
@@ -124,23 +141,34 @@ public sealed class HealthOverview
         var all = sensors
             .Where(s => type is null || s.HasClass(type))
             .Where(s => devices.TryGetValue(s.DeviceId, out var d) && scope.Includes(d) && !d.Disabled)
-            .Select(s => (Sensor: s, Reading: SensorReading.From(s, settings)))
+            .Select(s => (Sensor: s, Reading: SensorReading.From(s, settings), Optical: OpticalFacts.From(s, settings)))
             .ToList();
 
         var listed = all
             .Where(x => !onlyProblems || x.Reading.State is "warning" or "critical")
             .OrderBy(x => x.Reading.Rank)
             .ThenBy(x => x.Reading.Type, StringComparer.OrdinalIgnoreCase)
+            // Optics closest to a limit first, as the apps rank them; no other type has a headroom.
+            .ThenBy(x => x.Optical?.HeadroomDb ?? double.MaxValue)
             .ThenBy(x => devices[x.Sensor.DeviceId].Hostname, StringComparer.OrdinalIgnoreCase)
-            .Select(x => new HealthOverviewRow(DeviceBrief.FromSummary(DeviceSummary.Redacted(devices[x.Sensor.DeviceId], options, redactor)), CleanReading(x.Reading)))
+            .Select(x => new HealthOverviewRow(DeviceBrief.FromSummary(DeviceSummary.Redacted(devices[x.Sensor.DeviceId], options, redactor)), CleanReading(x.Reading))
+            {
+                Lane = x.Optical is null ? null : TransceiverModules.LaneOf(x.Sensor),
+                Optical = x.Optical,
+            })
             .ToList();
 
         var page = Paging.Apply(listed, offset, limit, out var info);
         var critical = all.Count(x => x.Reading.State == "critical");
         var warning = all.Count(x => x.Reading.State == "warning");
         var what = type is null ? "sensor readings" : $"{type} readings";
+        var optical = type is null || !type.Equals("dbm", StringComparison.OrdinalIgnoreCase) ? null : new OpticalTotals(all.Count,
+            all.Select(x => x.Sensor.DeviceId).Distinct().Count(), all.Count(x => !x.Sensor.HasReading),
+            all.Count(x => x.Optical?.NoLight == true), all.Count(x => x.Optical?.LimitsFrom == "app"));
+        var unjudged = optical is null ? 0 : optical.NoReading + optical.NoLight;
         var summary = $"{all.Count} {what} checked on devices visible to this account: {critical} critical, {warning} warning" +
             (onlyProblems ? "." : $", {all.Count - critical - warning} other.") +
+            (unjudged > 0 ? $" {DeviceHealth.Count(unjudged, "optical reading")} couldn't be judged: no value, or no light." : string.Empty) +
             (coverage is not null ? " " + Describe(coverage) : string.Empty) +
             (deniedDevices > 0 ? $" {DeviceHealth.Count(deniedDevices, "device")} couldn't be read: this account isn't allowed to see their sensors, so they aren't counted." : string.Empty) +
             (info.NextOffset is not null || info.Offset > 0 ? " " + Paging.Describe(info, "reading", "readings") : string.Empty);
@@ -149,6 +177,7 @@ public sealed class HealthOverview
             .Select(g => new HealthTypeTotals(redactor.Redact(g.Key), g.Count(), g.Count(x => x.Reading.State == "critical"), g.Count(x => x.Reading.State == "warning"))).ToList(), page, info)
         {
             Coverage = coverage,
+            Optical = optical,
         };
         return new(redactor.Redact(summary), data, DeviceSensors.Totals(all.Select(x => x.Reading).ToList()), deniedDevices);
     }

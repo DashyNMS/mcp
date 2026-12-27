@@ -2,6 +2,7 @@ using DashyNMS.Agent.Devices;
 using DashyNMS.Agent.Help;
 using DashyNMS.Agent.Redaction;
 using DashyNMS.Agent.Requests;
+using DashyNMS.Agent.Vulnerabilities;
 using DesktopNMS.Core.Api;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -69,6 +70,7 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<DeviceDirectory>()));
         services.AddSingleton<UnimusDirectory>();
         services.TryAddSingleton(_ => new HelpLibrary());
+        services.TryAddSingleton<IAdvisorySource, NoAdvisorySource>();
 
         return services;
     }

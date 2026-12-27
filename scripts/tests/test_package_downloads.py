@@ -27,7 +27,27 @@ class PackageRedirectTests(unittest.TestCase):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 handler.redirect_request(request, None, 302, 'Found', {}, url)
 
+    def test_package_storage_is_only_allowed_from_github_packages(self):
+        handler = fetch.PackageRedirectHandler()
+        storage = 'https://nugetregistryv2prod.blob.core.windows.net/packages/example?sig=synthetic'
+        request = urllib.request.Request('https://nuget.pkg.github.com/example/package')
+        request.add_unredirected_header('Authorization', 'synthetic-test-value')
+        redirected = handler.redirect_request(request, None, 302, 'Found', {}, storage)
+        self.assertEqual(redirected.full_url, storage)
+        self.assertIsNone(redirected.get_header('Authorization'))
+        for origin, url in (
+                ('https://api.nuget.org/package', storage),
+                ('https://raw.githubusercontent.com/example/LICENSE', storage),
+                (request.full_url, storage.replace('https:', 'http:')),
+                (request.full_url, storage.replace('.net/', '.net:8080/')),
+                (request.full_url, 'https://example.blob.core.windows.net/package'),
+                (request.full_url, 'https://nugetregistryv2prod.blob.core.windows.net.example.net/package')):
+            with self.subTest(origin=origin, url=url), self.assertRaises(ValueError):
+                handler.redirect_request(urllib.request.Request(origin), None, 302, 'Found', {}, url)
+
     def test_storage_hosts_are_only_allowed_on_redirect(self):
-        with self.assertRaises(ValueError):
-            fetch.validate_download_url('https://pkg-nuget.githubusercontent.com/package')
+        for url in ('https://pkg-nuget.githubusercontent.com/package',
+                    'https://nugetregistryv2prod.blob.core.windows.net/package'):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                fetch.validate_download_url(url)
         fetch.validate_download_url('https://raw.githubusercontent.com/example/project/revision/LICENSE')

@@ -70,6 +70,15 @@ Log through `AddDashyNmsLogging`. It writes each entry as one escaped, redacted 
 - Clients on protocol revisions before 2026-07-28 get a session, because they name themselves only once, at `initialize`. The SDK ties each session to the token's label and answers `403` to any other. Newer clients are served statelessly.
 - The readiness check is Core's connection test, outside the request cap, single-flight and kept for 15 seconds.
 
+### Handoff from DashyNMS
+
+DashyNMS Desktop adds the bundled server to other agents with one setting, `DASHYNMS_HANDOFF`: a named pipe's name on Windows (up to 200 ASCII letters, digits, `-`, `.` and `_`), a Unix socket's full path elsewhere (up to 103 bytes on macOS, 107 on Linux). The server exits on anything else. It isn't a secret. When it's set, `Program` hands over to `Handoff/HandoffServer`, which takes every other setting from the app and none from the environment.
+
+- **Protocol:** UTF-8 JSON, one object a line. The server sends `{"protocol":1}`. The app answers `{"protocol":1,"settings":{…}}`, with the environment variables' names as keys and text values, or `{"protocol":1,"refused":"signed-out"}` (also `off` and `settings`). The connection stays open. The app sends another line when anything changes, and closing it withdraws the settings.
+- **Who's at the other end:** both ends open the pipe with `PipeOptions.CurrentUserOnly`, which checks the owner before anything is read. It doesn't tell one program of the same user from another.
+- **Sessions outlive servers:** each change gets a new in-memory server. `HandoffSession` repeats the handshake for it and asks it whatever is unanswered. That's safe only while every tool is read-only: a write tool would need to be left out.
+- **Failing closed:** with no settings, every tool is listed and answers with the reason, except `dashynms_help`. Reasons are fixed text and never quote the app.
+
 ### Building without HTTP
 
 `-p:McpHttpTransport=false` leaves out `Http/`, `ModelContextProtocol.AspNetCore` and ASP.NET Core's shared framework. DashyNMS desktop bundles the server that way: it only uses stdio, the installers stay smaller, and what it ships can't open a port. CI's `stdio-only` job publishes it as desktop does. `MCP_TRANSPORT=http` stops such a build at startup.
@@ -123,7 +132,9 @@ Every DashyNMS repository writes its release notes the same way. **`docs/release
 **In the pull request that makes the change:**
 
 - If a user of this repository would notice it, add or update its line in that file. A `feat`, `fix` or `perf` nearly always needs one. `ci`, `test`, `docs`, `chore`, `refactor` and dependency updates don't, unless someone would notice.
-- Put it under `## Breaking`, `## New`, `## Changed` or `## Fixed`, in that order, as a list item: `- **What it's about:** what's different now, in plain words (#NN).` Other headings fail CI.
+- Put it under `## Breaking`, `## New`, `## Changed` or `## Fixed`, in that order, as a list item: `- **What it's about:** what's different now, in plain words.` Other headings fail CI.
+- Write for the person using or running the server: what they can do now, in one to three short sentences. Name the tools and settings they need. Leave out issue and PR numbers, class names and how it was built.
+- Group related changes into one line. Several PRs that improve the same area share a line, so add to the existing one before starting another.
 - Say what's true of the release as a whole. If a later change alters or undoes something that hasn't been released, edit its line rather than adding another. A fix to something that has never been released has no line.
 - Breaking changes say what the reader has to do.
 - Never edit a released version's file. Never put download tables, filenames or build numbers in it: they differ for each build.
@@ -541,6 +552,44 @@ Its licence evidence was written by hand from the restored package and that
 commit (#224); the MIT terms and copyright are unchanged. Core 2.1 also brings
 `Microsoft.Extensions.*.Abstractions` 10.0.16, with evidence fetched as usual.
 
+The move to `2.1.0-edge.35` (#220) pins both the standalone server and Shared's
+minimum to the first Core package with everything `FirmwareVulnerabilities` reads:
+advisory results with a `StatusReason` (`DashyNMS/core#183`) and a cache that can be
+written on iOS (`DashyNMS/core#189`). All four `shared-checks.yml` entries are aligned
+on it. The package records source commit `1f01a79fcab60361231107f232106a83483da5f9`.
+Its licence evidence was written by hand from the restored package and that commit;
+the MIT terms and copyright are unchanged, and so are Core's own dependencies.
+
+The move to `2.1.0-edge.39` pins both the standalone server and Shared's minimum
+to the Core package with vulnerability definitions for 167 operating systems
+(`DashyNMS/core#197`), for Desktop's bundled server, which must read the
+advisory cache with the Core version that wrote it. All four `shared-checks.yml`
+entries are aligned on it. No tool or Shared operation changes. The package
+records source commit `60156d55cecc21760ea1e43abcd552e8a9ad4226`. Its licence
+evidence was written by hand from the restored package and that commit; the MIT
+terms and copyright are unchanged, and so are Core's own dependencies.
+
+The move from `2.1.0-edge.39` to `2.1.0-nightly.29` pins both the standalone server
+and Shared's minimum to the nightly expected to become Core 2.1.0, and aligns all
+four `shared-checks.yml` entries on it. It holds `DashyNMS/core#199` (local models
+and attached context for Intelligence), `DashyNMS/core#202` (sensor readings after a
+refusal, in `SensorMonitor`) and a documentation change. MCP uses none of the changed
+types, so no tool or Shared operation changes. A nightly ranks above every edge
+package of the same version, so a host pinned to a Core edge package must move to
+this nightly before taking a Shared package built from this pin. The package records
+source commit `0d14065c3c011d3cb7cf6e2f3fb766af699f284f`. Its licence evidence was
+written by hand from the restored package and that commit; the MIT terms and
+copyright are unchanged, and so are Core's own dependencies.
+
+The move to `2.1.0` pins both the standalone server and Shared's minimum to the
+published `DashyNMS.Core` `2.1.0` release, and aligns all four `shared-checks.yml`
+entries on it. The release and `2.1.0-nightly.29` are built from the same commit,
+`0d14065c3c011d3cb7cf6e2f3fb766af699f284f`, so MCP and Shared behaviour are
+unchanged. The package matches the
+[Core release build](https://github.com/DashyNMS/core/actions/runs/52015977114).
+Its licence evidence was written by hand from the restored package and that commit;
+the MIT terms and copyright are unchanged, and so are Core's own dependencies.
+
 #### Publication
 
 Every channel builds and smoke-tests the multi-platform image into an OCI archive
@@ -814,6 +863,12 @@ those limitations and count their own presentation omissions. Synthetic
 `Fixtures/PortLookups` covers port rates, reverse neighbours and an edge-port
 trace over HTTP; existing MCP tests retain the broader ambiguity/cap cases.
 
+`port_status` also reads `ports/{id}?with=statistics` for the port it picked, and
+no other operation reads statistics (#221). `PortReading.Discards` keeps each
+direction apart: a missing direction wasn't reported, and `CounterReset` means
+the last poll's count is unknown. Neither is zero. A failed read leaves the
+rest of the port and lists `discards` under `Unavailable`.
+
 ### Device detail sections for hosts
 
 `DeviceDetails` owns `device_details` execution and returns typed optional
@@ -834,6 +889,16 @@ from retired generations. All network-supplied display strings are redacted.
 `Fixtures/DeviceDetails` covers the sections over loopback HTTP; existing MCP
 field expectations remain, with additional host paging and refusal checks.
 
+The `transceivers` section (#221) is read only when asked for, from
+`devices/{id}/transceivers`, the device's ports and its sensors, joined by Core's
+`TransceiverModules`. Null `Readings` means they couldn't be read or matched to one
+module, and an empty list means the module has none. `UnmatchedReadings` keeps the
+module readings of any type that can't be given to one listed module. `Shorter()` cuts every
+paged list in the answer to one length and moves `next_offset` with them, for a host with a size limit. LibreNMS before 26.12 has no
+module route, which `None` says. Hosts pass `AgentOptions` to `Create` so readings
+are judged by their own thresholds. `Fixtures/Diagnostics` covers modules, fleet
+optics, discards and missing PoE history, and is small enough for a host to copy.
+
 ### Fleet rankings and health for hosts
 
 `FleetRankings` owns `top_interfaces`, `top_errors` and `top_devices`, using
@@ -853,9 +918,47 @@ memberships, fleet sensors, or the existing restricted per-device sensor health
 routes after fleet access is refused. Definitions may be supplied read-only.
 
 Both adapters keep MCP's output and use host-owned connections and deadlines.
+For dBm, each row has `Optical` (#221): the headroom Core's `OpticalFleet` ranks by,
+where the limits came from and whether the value means no light. `HealthOverviewData.Optical`
+counts what couldn't be judged, so "nothing concerning" never covers an optic without a reading.
 `Fixtures/FleetRankings` covers HTTP parity, independent rankings and health
 counts. Shared-only tests cover changed thresholds for dBm, signal, temperature
 and fan speed, mutation after capture, and sensor-limit override on and off.
+
+### Firmware vulnerabilities for hosts
+
+`FirmwareVulnerabilities` owns `firmware_vulnerabilities` (#220): scope, coverage,
+the order findings are ranked in, paging and wording. It reads an
+`AdvisorySnapshot` from an `IAdvisorySource` and never starts a check, so asking a
+question can't send anything to NVD or CISA. The device list is read with the
+caller's own connection and decides what's in the answer. A stored result for a
+device it doesn't list is dropped, and a listed device without one counts as
+`unavailable`.
+
+| Host | Where the snapshot comes from |
+| --- | --- |
+| In process (Mobile) | `HostFirmwareVulnerabilities.Create(client, () => service.Snapshot, time)`, one per connection, disposed on switch or sign-out |
+| Desktop's bundled server | The app's cache, read for each call and never written (`AppAdvisorySource`) |
+| Standalone server | Its own hourly schedule, once `MCP_VULNERABILITY_CHECKS` accepts the disclosure (`AdvisoryChecks`). Core asks about each version at most daily |
+
+The app that starts a bundled server sets these. They aren't for people to set, and an
+incomplete set is ignored:
+
+| Variable | Value |
+| --- | --- |
+| `DASHYNMS_ADVISORIES_DIRECTORY` | The data directory given to `AdvisoryRefreshService` |
+| `DASHYNMS_ADVISORIES_ACCOUNT`, `DASHYNMS_ADVISORIES_CONNECTION` | The account and connection IDs given to it: opaque, never a credential |
+| `DASHYNMS_VULNERABILITY_DEFINITIONS_DIRECTORY`, `DASHYNMS_VULNERABILITY_DEFINITIONS_SETTINGS` | The two `VulnerabilityDefinitionPaths`, so the server maps firmware to products as the app does. Without them it uses the definitions bundled with Core |
+
+The cache is Core's private format, so the app and its bundled server should be built
+on the same Core version. The server reads a file it can't parse as checks being off.
+
+A result keeps apart what's easily run together. `match` is `potential` or
+`uncertain`, never "vulnerable". `known_exploited` is CISA's statement about the CVE.
+`affected_versions` is NVD's published range, never a fixed version. `coverage`
+counts every device in scope once, so "no known matches" always comes with how many
+devices that covers. `Shorter()` halves a page for a host with a size limit and moves
+`next_offset` with it.
 
 ### Historical events, changes and alerts for hosts
 
@@ -872,7 +975,8 @@ known severity or a known empty open set by host formatters.
 `WhatChanged` accepts the host's Unimus and Graylog clients, which may be
 unconfigured. It preserves config text full/summary/off policy and private-key
 redaction, and its Graylog count covers the requested window, including one
-that ended in the past, with Core's window rules. `HostEventLookups` maps errors to fixed codes or source notices,
+that ended in the past, with Core's window rules. `LinesAre` says which messages it
+shows and `WhyNone` why a count of zero may only mean they weren't kept (#221). `HostEventLookups` maps errors to fixed codes or source notices,
 cancels pending waits on disposal and refuses later cached reads. No client,
 credential or environment configuration is created by the shared operations.
 
@@ -958,7 +1062,9 @@ devices, device ports, sensor/health reads for sensor selection, graph listings,
 and the selected graph's PNG or small-image SVG permission probe. Images are
 bounded by Core's `IntelligenceImage.MaxBytes`, including a bound before base64
 decoding. This intentionally rejects images MCP previously returned above the
-Core image limit. `Fixtures/Graphs` covers HTTP parity, image bytes and denial;
+Core image limit. A port's PoE graph (`port_poe`) exists only where LibreNMS polled PoE
+for that port. Without it the result has no image and says so in `NoHistory`, which
+isn't zero watts (#221). `Fixtures/Graphs` covers HTTP parity, image bytes and denial;
 CI also checks the encoded-size limit. Mobile separately decides whether its
 model accepts images and how to persist them with a chat.
 

@@ -21,6 +21,7 @@ Every setting is an environment variable; the server reads no command-line optio
 | `UNIMUS_MY_DOMAIN` | | The domain LibreNMS adds to short names, such as `example.net` |
 | `UNIMUS_TRUSTED_CERTS` | | Certificate fingerprints to trust |
 | `MCP_CONFIG_TEXT` | `full` | `full`, `summary` or `off` |
+| `MCP_WEB_SEARCH` | `true` | `false` asks the assistant to keep your network's data out of web searches. It's a request, so also check the assistant's own settings. |
 | `GRAYLOG_URL`, `GRAYLOG_USERNAME`, `GRAYLOG_PASSWORD` | | Turn Graylog on |
 | `GRAYLOG_VERSION` | `2.1` | `2.0` only for Graylog 2.0 |
 | `GRAYLOG_QUERY_FIELD` | `source` | The field matched against a device's addresses |
@@ -57,6 +58,13 @@ Every setting is an environment variable; the server reads no command-line optio
 | `MCP_LAST_KNOWN_GOOD_HOURS` | `24` | How old it may be, 1 to 168 hours |
 | `MCP_LAST_KNOWN_GOOD_DIR` | | A full folder path to keep encrypted answers after a restart (`/data` in Docker) |
 | `MCP_RESOURCES_DIR` | | A full folder path of [your own files](../how-to/prompts-and-files.md#add-your-own-files) |
+
+## Vulnerability checks
+
+| Setting | Default | What it's for |
+| --- | --- | --- |
+| `MCP_VULNERABILITY_CHECKS` | `off` | `accept-nvd-disclosure` [checks firmware for known vulnerabilities](../how-to/check-firmware.md) once a day, which tells NVD the products and versions you run |
+| `MCP_VULNERABILITY_DIR` | | A full folder path to keep the results in. Needed when checks are on |
 
 ## Sensor limits
 

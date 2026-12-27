@@ -84,6 +84,28 @@ jobs:
           test "$code" -eq 2
           grep -q "MCP_TRANSPORT: this build of the server only has stdio" <<<"$output"
 
+  # An app's handoff is a named pipe on Windows and a socket elsewhere, each
+  # with its own check of who owns the other end. The solution's tests run on
+  # Linux, so these are the other two.
+  handoff:
+    name: Handoff from DashyNMS (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Test
+        run: dotnet test tests/DashyNMS.Mcp.Tests -c Release --filter "FullyQualifiedName~Handoff"
+
   # The edge, nightly and release builds call these two themselves, to publish.
   image:
     name: Container image
@@ -111,7 +133,7 @@ jobs:
   result:
     name: CI result
     if: always()
-    needs: [version, shared, stdio-only, image, binaries, security]
+    needs: [version, shared, stdio-only, handoff, image, binaries, security]
     runs-on: ubuntu-latest
     steps:
       # Only success counts: a job no runner ever took is neither a failure nor
