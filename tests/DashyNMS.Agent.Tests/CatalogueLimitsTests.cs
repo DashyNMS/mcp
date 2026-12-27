@@ -23,6 +23,7 @@ public sealed class CatalogueLimitsTests
         { ToolText.TopErrors.Name, NetworkTools.DefaultTop, NetworkTools.MaxTop },
         { ToolText.TopDevices.Name, NetworkTools.DefaultTop, NetworkTools.MaxTop },
         { ToolText.HealthOverview.Name, HealthTools.DefaultReadings, HealthTools.MaxReadings },
+        { ToolText.FirmwareVulnerabilities.Name, VulnerabilityTools.DefaultRows, VulnerabilityTools.MaxRows },
         { ToolText.DeviceEvents.Name, EventTools.DefaultEvents, EventTools.MaxEvents },
         { ToolText.NetworkEvents.Name, NetworkTools.DefaultEvents, NetworkTools.MaxEvents },
         { ToolText.ConfigBackup.Name, ConfigTools.DefaultLines, ConfigTools.MaxLines },

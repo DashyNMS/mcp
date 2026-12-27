@@ -1,0 +1,111 @@
+{
+  "Enabled": true,
+  "LastAttempt": "2099-01-05T00:00:00+00:00",
+  "LastSuccess": "2099-01-05T00:00:00+00:00",
+  "Kev": {
+    "Published": "2099-01-04T00:00:00+00:00",
+    "RetrievedAt": "2099-01-05T00:00:00+00:00",
+    "Entries": {
+      "CVE-2099-1001": "2099-01-03"
+    }
+  },
+  "KevLastAttempt": "2099-01-05T00:00:00+00:00",
+  "LatestKevComplete": true,
+  "Lookups": [
+    {
+      "Query": {
+        "Product": {
+          "Part": "o",
+          "Vendor": "cisco",
+          "Product": "nx-os"
+        },
+        "Version": "7.0(3)i7(8)",
+        "Alternate": null,
+        "Update": null
+      },
+      "LastAttempt": "2099-01-05T00:00:00+00:00",
+      "LastComplete": {
+        "RetrievedAt": "2099-01-05T00:00:00+00:00",
+        "Advisories": [
+          {
+            "Id": "CVE-2099-1001",
+            "Summary": "Synthetic NX-OS advisory.",
+            "Published": "2099-01-02T03:04:05",
+            "LastModified": "2099-01-03T03:04:05",
+            "Scores": [
+              {
+                "Version": "3.1",
+                "BaseScore": 8.6,
+                "Severity": "HIGH"
+              }
+            ],
+            "References": [
+              "https://example.test/advisory"
+            ],
+            "Configurations": [
+              {
+                "Nodes": [
+                  {
+                    "Operator": "OR",
+                    "CpeMatch": [
+                      {
+                        "Criteria": "cpe:2.3:o:cisco:nx-os:*:*:*:*:*:*:*:*",
+                        "Vulnerable": true,
+                        "VersionStartIncluding": "7.0(3)I7(7)",
+                        "VersionStartExcluding": null,
+                        "VersionEndIncluding": null,
+                        "VersionEndExcluding": "7.0(3)I7(10)",
+                        "MatchCriteriaId": "00000000-0000-0000-0000-000000000001"
+                      }
+                    ],
+                    "Negate": false
+                  },
+                  {
+                    "Operator": "OR",
+                    "CpeMatch": [
+                      {
+                        "Criteria": "cpe:2.3:o:cisco:nx-os:7.0\\(3\\)i7\\(9\\):*:*:*:*:*:*:*",
+                        "Vulnerable": true,
+                        "VersionStartIncluding": null,
+                        "VersionStartExcluding": null,
+                        "VersionEndIncluding": null,
+                        "VersionEndExcluding": null,
+                        "MatchCriteriaId": "00000000-0000-0000-0000-000000000002"
+                      }
+                    ],
+                    "Negate": true
+                  }
+                ],
+                "Operator": "AND",
+                "Negate": false
+              }
+            ],
+            "Status": null
+          }
+        ],
+        "Applicability": {
+          "CpeName": "cpe:2.3:o:cisco:nx-os:7.0\\(3\\)i7\\(8\\):*:*:*:*:*:*:*",
+          "Included": [
+            "00000000-0000-0000-0000-000000000001"
+          ],
+          "Excluded": [
+            "00000000-0000-0000-0000-000000000002"
+          ]
+        }
+      },
+      "Pending": {
+        "TotalResults": null,
+        "Advisories": [],
+        "Applicability": null
+      },
+      "PendingSince": null,
+      "LatestComplete": true
+    }
+  ],
+  "Seen": [
+    {
+      "DeviceId": 1,
+      "CveId": "CVE-2099-1001"
+    }
+  ]
+}
