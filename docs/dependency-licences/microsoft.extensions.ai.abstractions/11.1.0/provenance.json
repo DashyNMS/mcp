@@ -1,0 +1,18 @@
+{
+  "package": "microsoft.extensions.ai.abstractions/11.1.0",
+  "packageSha256": "3ff2377aee7353c5331f1b0326d3f7ac198c139d08bd1c702015686c0562c627",
+  "upstreamRepository": "https://github.com/dotnet/extensions",
+  "upstreamRevision": "ec513f282588f3913b27da41b51bca01c333b3a7",
+  "files": {
+    "LICENSE": {
+      "url": "https://raw.githubusercontent.com/dotnet/extensions/ec513f282588f3913b27da41b51bca01c333b3a7/LICENSE",
+      "sha256": "47f0ad8ba753eae5de6178291cd8f38bbb42d2368b177f8e11714ad17c701275",
+      "role": "licence"
+    },
+    "THIRD-PARTY-NOTICES.TXT": {
+      "url": "https://raw.githubusercontent.com/dotnet/extensions/ec513f282588f3913b27da41b51bca01c333b3a7/THIRD-PARTY-NOTICES.TXT",
+      "sha256": "07f3e74329ed32ac9229a75ae994b98b30aadb1d9947eee926eed3d3fc4cf0c6",
+      "role": "notice"
+    }
+  }
+}
