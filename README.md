@@ -86,7 +86,7 @@ Whatever a tool returns still goes to the model your client uses. Config backups
 
 - A LibreNMS server you can reach, with its API turned on.
 - An API token for a **read-only** LibreNMS user. In LibreNMS, open the settings menu, then **API → API Tokens**, and create one for that user.
-- Docker, a [standalone program](#without-docker), or the .NET 10 SDK to build from source.
+- Docker, a [standalone program](#without-docker), or the .NET 11 SDK to build from source.
 - Optionally, Unimus 1.7 or later for config backups and diffs, and Graylog 2.1 or later (tested up to 7.2) for log messages.
 
 For network-wide sensor questions such as "is anything running hot?", give that user LibreNMS's global read role or, on versions with custom roles, the `sensor.view` permission. LibreNMS only gives its network-wide sensor list to those users. Without it, `device_sensors` still works, and `health_overview` reads devices one at a time instead. It reads up to 25 devices in a device group or location in full, and a larger scope for about 20 seconds at a time, alerting devices first. The answer says how many devices it covers, and asking again within a few minutes carries on from there. The server notices a new permission within 10 minutes.
@@ -105,7 +105,7 @@ docker pull ghcr.io/dashynms/mcp:latest
 | `2.0`, `2.0.0` | A release line, or one exact release. Pin one of these to update only when you choose. |
 | `nightly` | Last night's build of `main` |
 | `edge` | The newest build of `main`, from every change. It may not work. |
-| `2.1.0-nightly.4`, `2.1.0-edge.12` | One exact build |
+| `2.2.0-nightly.4`, `2.2.0-edge.12` | One exact build |
 | `sha-abc1234` | One exact commit |
 
 Docker keeps using the copy it already has. To update, run the same `docker pull` again and restart your client.

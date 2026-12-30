@@ -36,7 +36,7 @@ updates:
       prefix: build(deps)
     directory: /
     ignore:
-      # global.json and the application target .NET 10; keep digest updates
+      # global.json and the application target .NET 11; keep digest updates
       # enabled without mixing a new SDK major with the current runtime.
       - dependency-name: "dotnet/sdk"
         update-types: ["version-update:semver-major"]

@@ -21,7 +21,7 @@ To build against a local checkout of DashyNMS/core instead - a Core change and a
 
 ## Build and test
 
-You need the .NET 10 SDK and `DASHYNMS_PACKAGES_TOKEN` (see Core above).
+You need the .NET 11 SDK and `DASHYNMS_PACKAGES_TOKEN` (see Core above).
 
 ```bash
 git clone https://github.com/DashyNMS/mcp.git
@@ -104,8 +104,8 @@ Every DashyNMS repository builds the same way.
 | Workflow | When | Version | Publishes |
 | --- | --- | --- | --- |
 | **CI** (`ci.yml`) | every pull request, and first in each build below | none | nothing |
-| **Edge build** (`edge-build.yml`) | every commit to `main` | `2.1.0-edge.<build>` | image `edge`, `sha-<commit>`; Shared; binaries on a prerelease |
-| **Nightly build** (`nightly-build.yml`) | 00:00 UTC (GitHub may start it late) if `main` changed since the last nightly, or by hand | `2.1.0-nightly.<build>` | image `nightly`; Shared; binaries on a prerelease |
+| **Edge build** (`edge-build.yml`) | every commit to `main` | `2.2.0-edge.<build>` | image `edge`, `sha-<commit>`; Shared; binaries on a prerelease |
+| **Nightly build** (`nightly-build.yml`) | 00:00 UTC (GitHub may start it late) if `main` changed since the last nightly, or by hand | `2.2.0-nightly.<build>` | image `nightly`; Shared; binaries on a prerelease |
 | **Release build** (`release-build.yml`) | a tag `v2.0.0` is pushed | `2.0.0` | image `latest`, `2.0`; Shared; binaries on the release |
 | **CodeQL** and **Dependency submission** | as their names say | none | nothing |
 | **Wiki** (`wiki.yml`) | the guide changes on `main` | none | the [repository wiki](https://github.com/DashyNMS/mcp/wiki) |
@@ -406,7 +406,7 @@ acceptance remain separate consumer work; Diagnostics remains outside this migra
 
 `shared-package.yml` runs `shared-checks.yml` and then publishes. The checks build and
 run solution tests, pack **the Shared package only**, inspect its metadata/licence/commit and
-restore, build and execute a minimal package-only .NET 10 consumer in a fresh
+restore, build and execute a minimal package-only .NET 11 consumer in a fresh
 NuGet package directory. The exact Shared ID maps to the local packed feed;
 `DashyNMS.*` dependencies still map to GitHub Packages. The smoke check rejects
 Agent/MCP packages and project dependencies, checks the resolved Core baseline,
@@ -589,6 +589,16 @@ unchanged. The package matches the
 [Core release build](https://github.com/DashyNMS/core/actions/runs/52015977114).
 Its licence evidence was written by hand from the restored package and that commit;
 the MIT terms and copyright are unchanged, and so are Core's own dependencies.
+
+The move to `2.2.0-edge.43` (#252) pins both the standalone server and Shared's
+minimum to the first Core package for .NET 11, and aligns all four
+`shared-checks.yml` entries on it. Core 2.2 has no `net10.0` build, so this
+repository moves to .NET 11 with it, and a host must do the same before taking a
+Shared package built from this pin. Core's API is unchanged and its two
+`Microsoft.Extensions` abstractions move to 11.0.1. The package records source
+commit `1e4a82c1becc7bc5fa5da16f7c637ea729103fde`, matching the successful
+[Core edge build](https://github.com/DashyNMS/core/actions/runs/52527678431).
+The MIT terms and copyright are unchanged.
 
 #### Publication
 
