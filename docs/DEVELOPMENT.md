@@ -600,6 +600,15 @@ commit `1e4a82c1becc7bc5fa5da16f7c637ea729103fde`, matching the successful
 [Core edge build](https://github.com/DashyNMS/core/actions/runs/52527678431).
 The MIT terms and copyright are unchanged.
 
+The move to `2.2.0-edge.44` takes the fix for certificates refused on Linux
+(DashyNMS/core#229). With .NET 11, Core reported them as a failed connection, so the
+server couldn't say that a certificate wasn't trusted. It pins the standalone server
+and Shared's minimum, and aligns all four `shared-checks.yml` entries. Core's API is
+unchanged. The package records source commit
+`2e8f6771b7aef80924520de5aac5bdc341c5b8be`, matching the successful
+[Core edge build](https://github.com/DashyNMS/core/actions/runs/52810527889).
+The MIT terms and copyright are unchanged.
+
 #### Publication
 
 Every channel builds and smoke-tests the multi-platform image into an OCI archive
