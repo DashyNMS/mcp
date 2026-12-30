@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as directory:
 
     restored = work / 'packages/dashynms.agent.shared' / version
     with zipfile.ZipFile(package) as archive:
-        if archive.read('lib/net10.0/DashyNMS.Agent.Shared.dll') != (restored / 'lib/net10.0/DashyNMS.Agent.Shared.dll').read_bytes():
+        if archive.read('lib/net11.0/DashyNMS.Agent.Shared.dll') != (restored / 'lib/net11.0/DashyNMS.Agent.Shared.dll').read_bytes():
             raise SystemExit('Restored Shared DLL differs from the verified package')
 
     subprocess.run(['dotnet', 'test', str(project), '-c', 'Release', '--no-restore', *properties],

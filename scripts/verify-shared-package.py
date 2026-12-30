@@ -47,11 +47,11 @@ with zipfile.ZipFile(package) as archive:
     names = archive.namelist()
     assert len(names) == len(set(names)), 'Duplicate ZIP entries'
     fixed = {'DashyNMS.Agent.Shared.nuspec', 'LICENSE', 'NOTICES.md', 'README.md',
-             '[Content_Types].xml', '_rels/.rels', 'lib/net10.0/DashyNMS.Agent.Shared.dll'}
+             '[Content_Types].xml', '_rels/.rels', 'lib/net11.0/DashyNMS.Agent.Shared.dll'}
     assert all(name in fixed or re.fullmatch(r'package/services/metadata/core-properties/[A-Za-z0-9]+\.psmdcp', name)
                for name in names), names
     groups = metadata.findall('n:dependencies/n:group', ns)
-    assert len(groups) == 1 and groups[0].attrib['targetFramework'] == 'net10.0'
+    assert len(groups) == 1 and groups[0].attrib['targetFramework'] == 'net11.0'
     dependency_root = metadata.find('n:dependencies', ns)
     assert list(dependency_root) == groups, 'Ungrouped dependencies'
     dependencies = list(groups[0])
@@ -63,7 +63,7 @@ with zipfile.ZipFile(package) as archive:
     assert dependency.tag == '{' + ns['n'] + '}dependency'
     assert dependency.attrib['id'] == 'DashyNMS.Core'
     assert dependency.attrib['version'].replace(' ', '') in (core, f'[{core},)')
-    assert 'lib/net10.0/DashyNMS.Agent.Shared.dll' in archive.namelist()
+    assert 'lib/net11.0/DashyNMS.Agent.Shared.dll' in archive.namelist()
 
 with tempfile.TemporaryDirectory() as directory:
     smoke = Path(directory)
@@ -74,7 +74,7 @@ with tempfile.TemporaryDirectory() as directory:
     ET.SubElement(mapping, 'package', pattern='DashyNMS.Agent.Shared')
     config.write(smoke / 'nuget.config')
     (smoke / 'Smoke.csproj').write_text(f'''<Project Sdk="Microsoft.NET.Sdk">
-<PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
+<PropertyGroup><TargetFramework>net11.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
 <ItemGroup><PackageReference Include="DashyNMS.Agent.Shared" Version="[{version}]" /></ItemGroup>
 </Project>''')
     (smoke / 'Program.cs').write_text('''using System;
@@ -112,10 +112,10 @@ Console.WriteLine(core.Assembly.FullName);
         assert not any(name.startswith('modelcontextprotocol') or name in ('dashynms.agent', 'dashynms.mcp') for name in resolved), resolved
     # Compare the restored DLL with the producer DLL that solution tests used.
     with zipfile.ZipFile(package) as archive:
-        assert archive.read('lib/net10.0/DashyNMS.Agent.Shared.dll') == (root / 'src/DashyNMS.Agent.Shared/bin/Release/net10.0/DashyNMS.Agent.Shared.dll').read_bytes()
-        assert archive.read('lib/net10.0/DashyNMS.Agent.Shared.dll') == (smoke / 'packages/dashynms.agent.shared' / version / 'lib/net10.0/DashyNMS.Agent.Shared.dll').read_bytes()
+        assert archive.read('lib/net11.0/DashyNMS.Agent.Shared.dll') == (root / 'src/DashyNMS.Agent.Shared/bin/Release/net11.0/DashyNMS.Agent.Shared.dll').read_bytes()
+        assert archive.read('lib/net11.0/DashyNMS.Agent.Shared.dll') == (smoke / 'packages/dashynms.agent.shared' / version / 'lib/net11.0/DashyNMS.Agent.Shared.dll').read_bytes()
     subprocess.run(['dotnet', 'build', str(smoke / 'Smoke.csproj'), '-c', 'Release', '--no-restore', '-warnaserror'], check=True, env=env)
-    subprocess.run(['dotnet', str(smoke / 'bin/Release/net10.0/Smoke.dll')], check=True, env=env)
+    subprocess.run(['dotnet', str(smoke / 'bin/Release/net11.0/Smoke.dll')], check=True, env=env)
 
 report = {'package': package.name, 'version': version, 'repositoryCommit': commit,
           'source': {key: os.environ['GITHUB_' + suffix] for key, suffix in {
