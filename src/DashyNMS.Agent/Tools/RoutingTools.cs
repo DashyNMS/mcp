@@ -32,12 +32,13 @@ public sealed class RoutingTools(ILibreNmsClient client, FleetCache fleet, Devic
             var output = ToolResult.Ok(result.Summary, result.Data);
 
             // Shorter pages that say where the next ones start, rather than rows the runner's cap cuts and no page returns to.
-            if (ToolResult.Fits(output, runner.Options.MaxResultBytes - EnvelopeBytes) || result.Shorter() is not { } shorter)
+            if (ToolResult.Fits(output, runner.Options.MaxResultBytes - EnvelopeBytes))
             {
                 return output;
             }
 
-            result = shorter;
+            result = result.Shorter()
+                ?? throw new ToolException("One row of each list is too long for this server's size limit. Whoever runs it can raise MCP_MAX_RESULT_BYTES.");
         }
     }
 }

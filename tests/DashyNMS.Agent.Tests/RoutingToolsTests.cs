@@ -126,6 +126,19 @@ public sealed class RoutingToolsTests
     }
 
     [Fact]
+    public async Task A_row_too_long_for_any_page_is_an_error_not_a_page_without_it()
+    {
+        _nms.Transport.On("bgp", $$"""
+            {"status":"ok","bgp_sessions":[{"bgpPeer_id":1,"device_id":1,"bgpPeerIdentifier":"198.51.100.1","bgpPeerRemoteAs":64500,"bgpPeerDescr":"{{new string('x', 200_000)}}","bgpPeerState":"idle","bgpPeerAdminStatus":"start"}]}
+            """);
+
+        var root = await Read(limit: 1);
+
+        Assert.False(root.TryGetProperty("data", out _));
+        Assert.Contains("MCP_MAX_RESULT_BYTES", root.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_part_that_cant_be_read_isnt_none()
     {
         _nms.Transport.Fails("bgp", HttpStatusCode.Forbidden).Fails("ospfv3", HttpStatusCode.NotFound);
