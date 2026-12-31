@@ -36,7 +36,7 @@ The assistant chooses these itself. You need their names to [turn one off](../ho
 | `device_events` | A device's events, alerts and outages |
 | `graph` | A LibreNMS graph as a picture, including a port's errors and discards or PoE power |
 
-`device_dependencies` uses the parents set for each device in LibreNMS. It can't tell you anything about a device until they're set.
+`device_dependencies` uses the parents set for each device in LibreNMS. If a device has no parents and nothing has it as a parent, the answer says that its dependencies aren't known.
 
 ## Alerts and rules
 

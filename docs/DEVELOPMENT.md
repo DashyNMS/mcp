@@ -997,7 +997,7 @@ with any of those no group is called unserved.
 device's parents. Core's `DeviceDependencies` holds the tree, as in the apps. A device is
 behind a fault when every parent is down, which is Core's `IsUnreachable` with two differences: an ignored
 device still counts by its status, and a parent that's disabled, hidden from the account or without a
-status makes the fault `unknown`. `if_down` takes the parents' state now into account, so a second
+status makes the fault `unknown`, unless another parent is known to be up: then it's the device's own. `if_down` takes the parents' state now into account, so a second
 parent that's already down is no other path, and devices in a loop don't keep each other up. A device with
 neither parents nor dependents was never set up, and a host must not show that as "nothing affected". It's
 an error, not an empty answer, when the device list leaves parents out.
