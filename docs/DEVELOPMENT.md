@@ -609,6 +609,14 @@ unchanged. The package records source commit
 [Core edge build](https://github.com/DashyNMS/core/actions/runs/52810527889).
 The MIT terms and copyright are unchanged.
 
+The move to `2.2.0-edge.50` takes Core's network-wide BGP, OSPF and VRF reads
+(DashyNMS/core#221), which `routing_overview` uses. It pins the standalone server and
+Shared's minimum, and aligns all four `shared-checks.yml` entries. The builds between
+add poller, dependency, port and backup APIs that nothing here calls. The package
+records source commit `88dbcd34290703fdb5c28a250c19c97e8e116b30`, matching the
+successful [Core edge build](https://github.com/DashyNMS/core/actions/runs/53011728056).
+The MIT terms and copyright are unchanged.
+
 #### Publication
 
 Every channel builds and smoke-tests the multi-platform image into an OCI archive
@@ -943,6 +951,16 @@ counts what couldn't be judged, so "nothing concerning" never covers an optic wi
 `Fixtures/FleetRankings` covers HTTP parity, independent rankings and health
 counts. Shared-only tests cover changed thresholds for dBm, signal, temperature
 and fan speed, mutation after capture, and sensor-limit override on and off.
+
+### Routing for hosts
+
+`RoutingOverview` owns `routing_overview` (#43). It reads BGP, OSPF, OSPFv3 and VRFs for the
+whole network in one request each, plus the device list, and the port list only when a
+neighbour with something wrong has a port to name. Core's `RoutingFleet` decides what's a
+problem and the order, so answers agree with the apps' Routing pages. A source that can't be
+read leaves its list and totals null and is named in `Unavailable`; a host must show that
+rather than an empty list. An answer over the size limit is re-cut as shorter pages from what
+was already read.
 
 ### Firmware vulnerabilities for hosts
 

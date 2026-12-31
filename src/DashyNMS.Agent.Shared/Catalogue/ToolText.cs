@@ -493,6 +493,33 @@ public static class ToolText
         }
     }
 
+    /// <summary><c>routing_overview</c>.</summary>
+    public static class RoutingOverview
+    {
+        public const string Name = "routing_overview";
+        public const string Title = "Routing overview";
+        public const string Description =
+            "Routing across the whole network, for questions like \"are all our BGP sessions up?\", \"did a peer drop?\" or \"which VRFs do we have?\". " +
+            "Every BGP session with its peer, AS, state and how long it has been up, problems first; the OSPF and OSPFv3 neighbours that aren't full; and every VRF. " +
+            "Each row's condition is down, recently_reset (up for less than an hour: LibreNMS doesn't count flaps, so look at device_events for a pattern), not_full, " +
+            "device_down (LibreNMS can't reach the device, so the state is old), ok or shut_down (on purpose, not a fault). States are from LibreNMS's last poll. " +
+            "Totals cover every page. Disabled devices are left out, and what couldn't be read is under unavailable: never take that as none. " +
+            "For one device's routing, use device_details with the routing section.";
+
+        /// <summary>Each parameter's description, named after the parameter.</summary>
+        public static class Args
+        {
+            public const string OnlyProblems =
+                "True lists only sessions and neighbours that are down, recently reset or not full, and leaves out VRFs and devices that are down. False (the default) lists every BGP session.";
+
+            public const string Offset =
+                "How many rows to skip in each list, for paging. Start at 0, then use the next_offset a list's page gives.";
+
+            public const string Limit =
+                "How many rows to return in each list, 1 to 100. Defaults to 25.";
+        }
+    }
+
     /// <summary><c>device_events</c>.</summary>
     public static class DeviceEvents
     {

@@ -193,6 +193,13 @@ public static class ToolCatalogue
                 new("limit", ToolParameterType.Integer, ToolText.HealthOverview.Args.Limit) { Default = 50, Minimum = 1, Maximum = 100 },
             ],
             [ToolText.DeviceSensors.Name, ToolText.ListGroupsAndLocations.Name, ToolText.DeviceDetails.Name]),
+        new(ToolText.RoutingOverview.Name, ToolText.RoutingOverview.Title, ToolText.RoutingOverview.Description,
+            [
+                new("only_problems", ToolParameterType.Boolean, ToolText.RoutingOverview.Args.OnlyProblems) { Default = false },
+                new("offset", ToolParameterType.Integer, ToolText.RoutingOverview.Args.Offset) { Default = 0, Minimum = 0 },
+                new("limit", ToolParameterType.Integer, ToolText.RoutingOverview.Args.Limit) { Default = 25, Minimum = 1, Maximum = 100 },
+            ],
+            [ToolText.DeviceDetails.Name, ToolText.DeviceEvents.Name]),
         new(ToolText.FirmwareVulnerabilities.Name, ToolText.FirmwareVulnerabilities.Title, ToolText.FirmwareVulnerabilities.Description,
             [
                 new("device", ToolParameterType.String, ToolText.FirmwareVulnerabilities.Args.Device),

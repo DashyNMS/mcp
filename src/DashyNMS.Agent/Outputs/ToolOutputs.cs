@@ -10,6 +10,7 @@ using DashyNMS.Agent.Help;
 using DashyNMS.Agent.Overview;
 using DashyNMS.Agent.Ports;
 using DashyNMS.Agent.Rankings;
+using DashyNMS.Agent.Routing;
 using DashyNMS.Agent.Summaries;
 using DashyNMS.Agent.Unimus;
 using DashyNMS.Agent.Vulnerabilities;
@@ -50,6 +51,7 @@ internal static class ToolOutputs
         [ToolText.NetworkOverview.Name] = [typeof(NetworkOverviewData)],
         [ToolText.PortStatus.Name] = [typeof(PortStatusData)],
         [ToolText.RecentConfigChanges.Name] = [typeof(RecentConfigChangesData)],
+        [ToolText.RoutingOverview.Name] = [typeof(RoutingOverviewData)],
         [ToolText.SearchLogs.Name] = [typeof(SearchLogsData)],
         [ToolText.TopDevices.Name] = [typeof(TopDevicesData)],
         [ToolText.TopErrors.Name] = [typeof(TopPortsData)],
