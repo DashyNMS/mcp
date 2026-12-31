@@ -1,4 +1,5 @@
 using DashyNMS.Agent.Catalogue;
+using DashyNMS.Agent.Devices;
 using DashyNMS.Agent.Pollers;
 using DashyNMS.Agent.Routing;
 using DashyNMS.Agent.Tools;
@@ -26,6 +27,7 @@ public sealed class CatalogueLimitsTests
         { ToolText.TopErrors.Name, NetworkTools.DefaultTop, NetworkTools.MaxTop },
         { ToolText.TopDevices.Name, NetworkTools.DefaultTop, NetworkTools.MaxTop },
         { ToolText.HealthOverview.Name, HealthTools.DefaultReadings, HealthTools.MaxReadings },
+        { ToolText.DeviceDependencies.Name, DependencyLookup.DefaultRows, DependencyLookup.MaxRows },
         { ToolText.RoutingOverview.Name, RoutingOverview.DefaultRows, RoutingOverview.MaxRows },
         { ToolText.WirelessOverview.Name, WirelessOverview.DefaultRows, WirelessOverview.MaxRows },
         { ToolText.PollerStatus.Name, PollerStatus.DefaultRows, PollerStatus.MaxRows },

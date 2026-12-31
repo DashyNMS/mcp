@@ -146,6 +146,13 @@ public static class ToolCatalogue
                 new("device", ToolParameterType.String, ToolText.DeviceNeighbours.Args.Device) { Required = true },
             ],
             [ToolText.PortStatus.Name]),
+        new(ToolText.DeviceDependencies.Name, ToolText.DeviceDependencies.Title, ToolText.DeviceDependencies.Description,
+            [
+                new("device", ToolParameterType.String, ToolText.DeviceDependencies.Args.Device) { Required = true },
+                new("offset", ToolParameterType.Integer, ToolText.DeviceDependencies.Args.Offset) { Default = 0, Minimum = 0 },
+                new("limit", ToolParameterType.Integer, ToolText.DeviceDependencies.Args.Limit) { Default = 25, Minimum = 1, Maximum = 100 },
+            ],
+            [ToolText.DeviceNeighbours.Name]),
         new(ToolText.TraceEndpoint.Name, ToolText.TraceEndpoint.Title, ToolText.TraceEndpoint.Description,
             [
                 new("address", ToolParameterType.String, ToolText.TraceEndpoint.Args.Address) { Required = true },

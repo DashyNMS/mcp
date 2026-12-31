@@ -31,9 +31,12 @@ The assistant chooses these itself. You need their names to [turn one off](../ho
 | `device_sensors` | Temperatures, fans, optical power and the rest |
 | `port_status` | A port's state, speed, VLANs, traffic, errors, discards and neighbour |
 | `device_neighbours` | What a device is connected to |
+| `device_dependencies` | What a device depends on, what would go down with it, and whether it's down itself or behind a fault |
 | `trace_endpoint` | Which switch port an address or MAC is on |
 | `device_events` | A device's events, alerts and outages |
 | `graph` | A LibreNMS graph as a picture, including a port's errors and discards or PoE power |
+
+`device_dependencies` uses the parents set for each device in LibreNMS. It can't tell you anything about a device until they're set.
 
 ## Alerts and rules
 

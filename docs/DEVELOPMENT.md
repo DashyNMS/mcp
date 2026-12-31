@@ -991,6 +991,17 @@ but something couldn't be read. An overdue device whose own status isn't known i
 assumed up. Without the full log, known overdue devices are still listed but the totals are null. Plain pollers and queue workers don't say which groups they serve, so
 with any of those no group is called unserved.
 
+### Device dependencies for hosts
+
+`DependencyLookup` owns `device_dependencies` (#53). It needs only the device list, which carries every
+device's parents. Core's `DeviceDependencies` holds the tree, as in the apps. A device is
+behind a fault when every parent is down, which is Core's `IsUnreachable` with two differences: an ignored
+device still counts by its status, and a parent that's disabled, hidden from the account or without a
+status makes the fault `unknown`. `if_down` takes the parents' state now into account, so a second
+parent that's already down is no other path, and devices in a loop don't keep each other up. A device with
+neither parents nor dependents was never set up, and a host must not show that as "nothing affected". It's
+an error, not an empty answer, when the device list leaves parents out.
+
 ### Firmware vulnerabilities for hosts
 
 `FirmwareVulnerabilities` owns `firmware_vulnerabilities` (#220): scope, coverage,

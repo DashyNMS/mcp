@@ -20,6 +20,7 @@ public sealed class StructuredContentTests
         ["trace_endpoint"] = """{"address":"aa:bb:cc:dd:ee:ff"}""",
         ["config_backup"] = """{"device":"core-sw1"}""",
         ["config_diff"] = """{"device":"core-sw1"}""",
+        ["device_dependencies"] = """{"device":"core-sw1"}""",
         ["device_details"] = """{"device":"core-sw1"}""",
         ["device_events"] = """{"device":"core-sw1"}""",
         ["device_health"] = """{"device":"core-sw1"}""",
@@ -31,7 +32,7 @@ public sealed class StructuredContentTests
     private static Answer? LibreNms(string path) => path switch
     {
         "system" => new(200, """{"status":"ok","system":[{"local_ver":"26.10.0"}]}"""),
-        "devices" => new(200, """{"status":"ok","devices":[{"device_id":1,"hostname":"core-sw1.example.net","sysName":"core-sw1","status":1,"location":"Lab"}]}"""),
+        "devices" => new(200, """{"status":"ok","devices":[{"device_id":1,"hostname":"core-sw1.example.net","sysName":"core-sw1","status":1,"location":"Lab","dependency_parent_id":null}]}"""),
         "devices/1" => new(200, """{"status":"ok","devices":[{"device_id":1,"hostname":"core-sw1.example.net","sysName":"core-sw1","status":1,"location":"Lab"}]}"""),
         "faults" or "alerts" => new(200, """{"status":"ok","faults":[],"alerts":[]}"""),
         "rules" => new(200, """{"status":"ok","rules":[]}"""),

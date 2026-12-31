@@ -9,6 +9,8 @@ Ask in your own words. The assistant picks the tools. Name the device, site, por
 | Why an alert fired | "Why is the uplink alert open, and how often has it happened this month?" |
 | What changed | "What changed on edge-fw1 between 2 and 4 last night?" |
 | Where something is plugged in | "Which port is 192.0.2.117 on?" |
+| What a fault would take with it | "If dist-sw1 goes down, what goes with it?" |
+| Where a fault really is | "Is branch-sw1 down, or just behind something that is?" |
 | What's busy or failing | "Which ports are counting the most errors?" |
 | What's running hot | "Are any sensors near their limits at the north site?" |
 | How the Wi-Fi is doing | "How many wireless clients are there, and which link has the worst signal?" |
