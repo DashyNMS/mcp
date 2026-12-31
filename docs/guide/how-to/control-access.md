@@ -1,6 +1,6 @@
 # Control what assistants can do
 
-Every tool only reads. These settings narrow what's offered, protect your servers and record what's asked.
+Every tool only reads, except the one that [acknowledges alerts](acknowledge-alerts.md), which is off until you turn it on. These settings narrow what's offered, protect your servers and record what's asked.
 
 ## Turn tools off
 
@@ -19,6 +19,8 @@ Deny wins over allow. A tool that's off isn't listed and can't be called. A name
 ## Keep an audit trail
 
 Every call leaves one line of JSON on the server's error output: when, which transport, which client, whose token label over HTTP, which tool, the declared arguments and how it went. Secrets are hidden and answers are never recorded. The arguments still name your devices, so treat it as you would any log of your network.
+
+Acknowledging an alert leaves two lines: `awaiting_approval` when the person is asked, then one whose `approval` is `approved` or `refused`. If the client couldn't ask, there's one line, with `not_possible`.
 
 To send it to Graylog as well, set `AUDIT_GELF_URL` to a GELF input, such as `https://graylog.example.net:12201/gelf` (HTTP defaults to `/gelf`) or `udp://graylog.example.net:12201` (UDP defaults to port 12201).
 

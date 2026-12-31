@@ -48,6 +48,42 @@ public sealed class McpOptionsTests
     }
 
     [Theory]
+    [InlineData(null, null, false, null)]
+    [InlineData("off", null, false, null)]
+    [InlineData("ACK", "write-token", true, null)]
+    [InlineData("ack", null, false, "LIBRENMS_WRITE_TOKEN is not set")]
+    [InlineData("ack", "secret-token", false, "the same as LIBRENMS_TOKEN")]
+    [InlineData("true", "write-token", false, "MCP_ENABLE_WRITES should be off or ack")]
+    public void Nothing_can_be_changed_without_the_setting_and_a_token_of_its_own(string? writes, string? token, bool on, string? problem)
+    {
+        var options = Load(new(Minimal()) { [McpOptions.EnableWritesKey] = writes, [McpOptions.LibreNmsWriteToken] = token }, out var errors);
+
+        Assert.Equal(problem is null, options is not null);
+        Assert.Equal(on, options?.WriteConnection is not null);
+        Assert.Equal(on, options?.Tools.IsOn("acknowledge_alert") == true);
+        if (problem is not null)
+        {
+            Assert.Contains(problem, Assert.Single(errors), StringComparison.Ordinal);
+        }
+        else if (on)
+        {
+            Assert.Equal("write-token", options!.WriteConnection!.ApiToken);
+            Assert.Contains("write-token", options.Secrets);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, null, "isn't used")]
+    [InlineData("ack", "acknowledge_alert", "nothing can be acknowledged")]
+    public void Write_settings_that_do_nothing_are_warned_about(string? writes, string? deny, string warning)
+    {
+        var options = Load(new(Minimal()) { [McpOptions.EnableWritesKey] = writes, [McpOptions.LibreNmsWriteToken] = "write-token", [McpOptions.ToolsDeny] = deny }, out _);
+
+        Assert.Null(options!.WriteConnection);
+        Assert.Contains(options.Warnings, w => w.Contains(warning, StringComparison.Ordinal));
+    }
+
+    [Theory]
     [InlineData(null, null, 24)]
     [InlineData("true", "1", 1)]
     [InlineData("on", "168", 168)]

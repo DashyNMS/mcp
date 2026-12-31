@@ -21,7 +21,7 @@ Run `dotnet build DashyNMS.Mcp.slnx` and `dotnet test DashyNMS.Mcp.slnx`. Also r
 [Repository standards](docs/REPOSITORY-STANDARDS.md). Report checks that were
 unavailable; platform-specific builds still require their own CI results.
 
-Keep tools read-only and redact returned strings. stdout is the stdio protocol; logs belong on stderr. Validate Shared-package consumers when a shared contract changes.
+Keep tools read-only, apart from the [approved changes](docs/DEVELOPMENT.md#changes-a-person-approves) in the developer guide, and redact returned strings. stdout is the stdio protocol; logs belong on stderr. Validate Shared-package consumers when a shared contract changes.
 
 Add release notes when users or consumers would notice the change. Published
 versions stay immutable. Project-owned material uses the MIT licence in

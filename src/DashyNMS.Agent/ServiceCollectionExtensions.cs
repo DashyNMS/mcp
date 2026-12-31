@@ -1,3 +1,5 @@
+using DashyNMS.Agent.Alerts;
+using DashyNMS.Agent.Approvals;
 using DashyNMS.Agent.Devices;
 using DashyNMS.Agent.Help;
 using DashyNMS.Agent.Redaction;
@@ -7,6 +9,7 @@ using DashyNMS.Agent.Wireless;
 using DesktopNMS.Core.Api;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace DashyNMS.Agent;
 
@@ -74,6 +77,30 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton(_ => new HelpLibrary());
         services.TryAddSingleton<IAdvisorySource, NoAdvisorySource>();
 
+        return services;
+    }
+
+    /// <summary>
+    /// Registers what <c>acknowledge_alert</c> needs (#52): a LibreNMS client of
+    /// its own, for the host to connect with a token that may acknowledge.
+    /// After <see cref="AddDashyNmsAgent"/>, and only when that's wanted.
+    /// </summary>
+    public static IServiceCollection AddDashyNmsAcknowledging(this IServiceCollection services)
+    {
+        services.AddSingleton<PendingApprovals>();
+        services.AddSingleton(sp =>
+        {
+            // Its own failover, but the same gate: to LibreNMS they're one caller.
+            var transport = new LibreNmsTransport(sp.GetRequiredService<ILogger<LibreNmsTransport>>(), new ServerFailover())
+            {
+                RequestGate = sp.GetRequiredService<LibreNmsTransport>().RequestGate,
+
+                // Not resent to a struggling server, seconds later, when it could cover a fault that has joined since.
+                // Core still repeats a request once, straight away, when the connection turns out to have been dropped.
+                RetryTransientFailures = false,
+            };
+            return new AcknowledgeClient(new LibreNmsClient(transport, sp.GetRequiredService<ILogger<LibreNmsClient>>()));
+        });
         return services;
     }
 

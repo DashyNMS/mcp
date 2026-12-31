@@ -23,6 +23,9 @@ public static class AuditStatus
     /// <summary>The client gave up on the call before it finished.</summary>
     public const string Cancelled = "cancelled";
 
+    /// <summary>Nothing was done yet: the person was asked to approve it (#52). Their answer comes in a call of its own, with an entry of its own.</summary>
+    public const string AwaitingApproval = "awaiting_approval";
+
     /// <summary>The server failed in a way it didn't expect.</summary>
     public const string Failed = "failed";
 }
@@ -42,6 +45,7 @@ public static class AuditStatus
 /// <param name="Status">One of <see cref="AuditStatus"/>.</param>
 /// <param name="ResultBytes">The size of the result: text as UTF-8, plus any images. Zero when there wasn't one.</param>
 /// <param name="Duration">From the call arriving to its answer.</param>
+/// <param name="Approval">What a person said to a change (#52), one of <see cref="DashyNMS.Agent.Approvals.ApprovalAnswer"/>; null for a call that needs no approval or is still waiting for one.</param>
 public sealed record AuditEntry(
     DateTimeOffset Time,
     string Transport,
@@ -53,7 +57,8 @@ public sealed record AuditEntry(
     int UndeclaredArguments,
     string Status,
     long ResultBytes,
-    TimeSpan Duration)
+    TimeSpan Duration,
+    string? Approval = null)
 {
     /// <summary>The line written to stderr: one JSON object, everything but ASCII escaped, so nothing in it can start a line of its own.</summary>
     public string ToJson()
@@ -88,6 +93,7 @@ public sealed record AuditEntry(
         }
 
         json["status"] = Status;
+        Add("approval", Approval);
         json["result_bytes"] = ResultBytes;
         json["duration_ms"] = (long)Duration.TotalMilliseconds;
         return json.ToJsonString();

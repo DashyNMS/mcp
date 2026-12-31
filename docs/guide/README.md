@@ -4,7 +4,7 @@
 
 **Ask an AI assistant about your LibreNMS network.**
 
-DashyNMS MCP lets Claude, or any other assistant that speaks the Model Context Protocol, answer questions from your own LibreNMS server. It only reads. This guide is for anyone who runs the server themselves, or uses it through DashyNMS on a computer.
+DashyNMS MCP lets Claude, or any other assistant that speaks the Model Context Protocol, answer questions from your own LibreNMS server. It only reads, unless you let it [acknowledge alerts](how-to/acknowledge-alerts.md). This guide is for anyone who runs the server themselves, or uses it through DashyNMS on a computer.
 
 [Website](https://dashynms.net/mcp/) · [Downloads](https://github.com/DashyNMS/mcp/releases) · [Report a problem](https://github.com/DashyNMS/mcp/issues)
 
@@ -22,6 +22,7 @@ These pages cover DashyNMS MCP 2.0.
 - [Connect your assistant](how-to/connect-a-client.md): Claude Code, Claude Desktop, Codex, VS Code, Cursor and other clients.
 - [Ask good questions](how-to/ask-questions.md): what you can ask, and what to do when an answer is incomplete.
 - [Use prompts and your own reference files](how-to/prompts-and-files.md): ready-made investigations, runbooks and site notes.
+- [Acknowledge alerts](how-to/acknowledge-alerts.md): let the assistant do it, once you approve each one.
 
 ## Run it for your team
 

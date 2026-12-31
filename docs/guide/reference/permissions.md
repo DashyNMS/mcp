@@ -6,7 +6,7 @@
 2. Open the settings menu and choose **API → API Tokens**.
 3. Create a token for that user and copy it.
 
-Use a separate user so you can revoke its token without affecting anyone else. The server never changes anything, and a read-only user means LibreNMS would refuse if it tried.
+Use a separate user so you can revoke its token without affecting anyone else. The server never changes anything with this token, and a read-only user means LibreNMS would refuse if it tried.
 
 ## Choose what it can see
 
@@ -19,6 +19,10 @@ LibreNMS gives its network-wide sensor list only to users with the **global read
 ## See the pollers
 
 LibreNMS has separate permissions for viewing pollers, viewing poller groups and viewing every device. `poller_status` answers with what the user may see and names the rest as missing.
+
+## Acknowledge alerts
+
+[Acknowledging](../how-to/acknowledge-alerts.md) uses a second user, so the first stays read-only. In LibreNMS 26.10 and later it needs permission to view and update alerts, and access to the devices whose alerts it may acknowledge. Give it nothing else. Older versions let only an administrator acknowledge through the API, so there the second user has to be one, and its token needs keeping as safe as an administrator's password. The server uses its token only to check the connection, acknowledge what a person has approved, and read those alerts before and after.
 
 ## Unimus and Graylog
 

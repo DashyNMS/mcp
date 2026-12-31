@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
+using DashyNMS.Agent.Catalogue;
 using DashyNMS.Mcp.Auditing;
 using DesktopNMS.Core.Api;
 using DesktopNMS.Core.Configuration;
@@ -37,6 +38,8 @@ public sealed class McpOptions
     public const string LibreNmsTimeout = "LIBRENMS_TIMEOUT";
     public const string LibreNmsTimestampsUtc = "LIBRENMS_TIMESTAMPS_UTC";
     public const string UnimusUrl = "UNIMUS_URL";
+    /// <summary>A token that may acknowledge alerts, apart from <see cref="LibreNmsToken"/> so that one stays read-only (#52).</summary>
+    public const string LibreNmsWriteToken = "LIBRENMS_WRITE_TOKEN";
     public const string UnimusToken = "UNIMUS_TOKEN";
     public const string UnimusTrustedCerts = "UNIMUS_TRUSTED_CERTS";
     /// <summary>LibreNMS's discovery domain, for matching short hostnames to Unimus devices - see <see cref="UnimusMyDomain"/>.</summary>
@@ -69,6 +72,14 @@ public sealed class McpOptions
     public const string HelpRefreshKey = "MCP_HELP_REFRESH";
     public const string VulnerabilityChecksKey = "MCP_VULNERABILITY_CHECKS";
     public const string VulnerabilityDirectoryKey = "MCP_VULNERABILITY_DIR";
+
+    public const string EnableWritesKey = "MCP_ENABLE_WRITES";
+
+    /// <summary>
+    /// Turns on acknowledging and nothing else (#52): named for what it allows, so it can't
+    /// come to mean more when there's another kind of change.
+    /// </summary>
+    public const string WritesAcknowledge = "ack";
 
     /// <summary>
     /// The one value that turns checks on (#220). It says what's being accepted, because a check tells
@@ -141,6 +152,12 @@ public sealed class McpOptions
     /// The same goes for Unimus and Graylog.
     /// </summary>
     public LibreNmsConnection Connection => _connection ?? throw new InvalidOperationException("LibreNMS isn't set up.");
+
+    /// <summary>The same LibreNMS with the token that may acknowledge alerts, or null, the default, when nothing may be changed (#52).</summary>
+    public LibreNmsConnection? WriteConnection { get; private init; }
+
+    /// <summary>A write token, or acknowledging turned on, that does nothing because of the other settings.</summary>
+    private string? UnusedWriteSettings { get; init; }
 
     /// <summary>Whether LibreNMS is set up. It's only left out when help is the only tool on (#164).</summary>
     public bool HasConnection => _connection is not null;
@@ -285,7 +302,7 @@ public sealed class McpOptions
     /// as the username.
     /// </summary>
     internal IReadOnlyList<string> Secrets
-        => new[] { _connection?.ApiToken, Unimus?.ApiToken, Graylog?.Username, Graylog?.Password }.OfType<string>().Concat(HttpTokens?.Values ?? []).ToArray();
+        => new[] { _connection?.ApiToken, WriteConnection?.ApiToken, Unimus?.ApiToken, Graylog?.Username, Graylog?.Password }.OfType<string>().Concat(HttpTokens?.Values ?? []).ToArray();
 
     /// <summary>
     /// Settings that work but put credentials at risk: a service reached over
@@ -320,6 +337,11 @@ public sealed class McpOptions
                 warnings.Add($"{TransportKey}=http serves plain HTTP, so tokens and answers are only private behind a reverse proxy that does TLS. Don't expose the port itself.");
             }
 
+            if (UnusedWriteSettings is { } unused)
+            {
+                warnings.Add(unused);
+            }
+
             if (HasUnusedHttpSettings)
             {
                 warnings.Add($"MCP_HTTP_ settings are set but {TransportKey} isn't http, so they do nothing.");
@@ -342,7 +364,8 @@ public sealed class McpOptions
         ArgumentNullException.ThrowIfNull(lookup);
         var problems = new List<string>();
 
-        var tools = ParseTools(lookup, problems);
+        var acknowledge = ParseWrites(lookup, problems);
+        var tools = ParseTools(lookup, problems, acknowledge);
         Uri? webRoot = null;
         var url = Value(lookup, LibreNmsUrl);
         var token = Value(lookup, LibreNmsToken);
@@ -363,6 +386,17 @@ public sealed class McpOptions
         if (token is null && !withoutLibreNms)
         {
             problems.Add($"{LibreNmsToken} is not set. Create an API token for a read-only LibreNMS user and set it here.");
+        }
+
+        var writeToken = Value(lookup, LibreNmsWriteToken);
+        var acknowledging = acknowledge && tools.IsOn(ToolText.AcknowledgeAlert.Name);
+        if (acknowledging && writeToken is null)
+        {
+            problems.Add($"{LibreNmsWriteToken} is not set. {EnableWritesKey}={WritesAcknowledge} needs the API token of a LibreNMS user who may acknowledge alerts.");
+        }
+        else if (acknowledging && writeToken == token)
+        {
+            problems.Add($"{LibreNmsWriteToken} is the same as {LibreNmsToken}. Use a separate user for each, so the one every other tool uses stays read-only.");
         }
 
         Uri? backupWebRoot = null;
@@ -412,17 +446,23 @@ public sealed class McpOptions
             return null;
         }
 
-        var connection = withoutLibreNms ? null : new LibreNmsConnection(
+        LibreNmsConnection Connect(string apiToken) => new(
             webRoot!,
-            token!,
+            apiToken,
             allowUntrustedCertificate: true,
             timeoutSeconds: timeout,
             backupWebRoot: backupWebRoot,
             trustedCertificates: trusted);
+        var connection = withoutLibreNms ? null : Connect(token!);
 
         return new McpOptions(connection, timestampsAreUtc, unimus, unimusMyDomain, graylog, graylogField, graylogMatchAny, maxResultBytes, configText, sensorSettings)
         {
             Tools = tools,
+            WriteConnection = acknowledging ? Connect(writeToken!) : null,
+            UnusedWriteSettings = acknowledging ? null
+                : acknowledge ? $"{EnableWritesKey} is set but the tool lists leave {ToolText.AcknowledgeAlert.Name} off, so nothing can be acknowledged."
+                : writeToken is not null ? $"{LibreNmsWriteToken} is set but {EnableWritesKey}={WritesAcknowledge} isn't, so it isn't used."
+                : null,
             AuditGelf = auditGelf,
             Transport = transport,
             HttpPort = httpPort,
@@ -480,11 +520,26 @@ public sealed class McpOptions
         }
     }
 
-    private static ToolPolicy ParseTools(Func<string, string?> lookup, List<string> problems)
+    /// <summary>Whether alerts may be acknowledged. Not a switch: "true" copied from another setting doesn't say what it allows.</summary>
+    private static bool ParseWrites(Func<string, string?> lookup, List<string> problems)
+    {
+        switch (Value(lookup, EnableWritesKey)?.ToLowerInvariant())
+        {
+            case null or "off":
+                return false;
+            case WritesAcknowledge:
+                return true;
+            default:
+                problems.Add($"{EnableWritesKey} should be off or {WritesAcknowledge}, which lets a person approve acknowledging alerts.");
+                return false;
+        }
+    }
+
+    private static ToolPolicy ParseTools(Func<string, string?> lookup, List<string> problems, bool acknowledge)
     {
         // A list of its own: the policy only reports a list that leaves nothing on when the names in it were right.
         var toolProblems = new List<string>();
-        var policy = ToolPolicy.Parse(Value(lookup, ToolsAllow), Value(lookup, ToolsDeny), toolProblems);
+        var policy = ToolPolicy.Parse(Value(lookup, ToolsAllow), Value(lookup, ToolsDeny), toolProblems, acknowledge);
         problems.AddRange(toolProblems);
         return policy;
     }

@@ -18,7 +18,7 @@
 
 ---
 
-Ask "What's alerting right now?", "How is the core switch doing?" or "What changed on this firewall since yesterday?", and your AI assistant answers from your own [LibreNMS](https://www.librenms.org/) server. Every answer comes with the evidence it's based on, and the server has no way to change anything.
+Ask "What's alerting right now?", "How is the core switch doing?" or "What changed on this firewall since yesterday?", and your AI assistant answers from your own [LibreNMS](https://www.librenms.org/) server. Every answer comes with the evidence it's based on, and the server changes nothing unless you let it ask you first.
 
 <p align="center">
   <img src="docs/images/chat-alerts.svg" width="560" alt="An example conversation. Asked what's alerting right now, the assistant calls active_alerts, lists three critical alerts on edge-rtr-02, ups-dc-a and fw-01, and suggests checking the UPS first. The next question asks what changed on fw-01 before the BGP drop.">
@@ -72,9 +72,11 @@ Name a device however you know it: hostname, display name, IP address or LibreNM
 
 Long lists come back a page at a time, so a broad question still gets a complete answer. A window can reach back up to a month. On a busy network, a filter such as an event type lets the answer look further back through the logs. When the server couldn't read a whole window, the answer says which part is missing.
 
+With [acknowledging](docs/guide/how-to/acknowledge-alerts.md) turned on, "acknowledge that, I'm looking into it" works too. The server shows you exactly what it would acknowledge, and does it only when you say yes. *(`acknowledge_alert`, off by default)*
+
 ## Safe by design
 
-- **It only reads.** No tool changes anything. Give it the token of a read-only LibreNMS user as well, so LibreNMS itself would refuse a change. Do the same for Unimus and Graylog.
+- **It only reads, unless you say otherwise.** No tool changes anything until you turn on [acknowledging alerts](docs/guide/how-to/acknowledge-alerts.md), and then a person has to approve each one. Give it the token of a read-only LibreNMS user as well, so LibreNMS itself would refuse a change. Do the same for Unimus and Graylog.
 - **Secrets stay out of answers.** Before anything leaves the server, it redacts SNMP communities, passwords and hashes, RADIUS, TACACS, IPsec, NTP and OSPF keys, API and licence keys, private keys, and pfSense, OpenWrt and Brocade secrets, including secrets inside base64-encoded config. The rules were checked by hand against real backups from eleven vendor types.
 - **Text from your network is treated as data.** Device names, port descriptions, log lines and config text never appear as the server's own words, and the server tells the assistant not to take instructions from them.
 - **Answers stay small.** Every result is capped, at 16 KB by default, and says when something was left out.
@@ -195,6 +197,7 @@ Every setting is an environment variable. Only `LIBRENMS_URL` and `LIBRENMS_TOKE
 | --- | --- | --- |
 | `LIBRENMS_URL` | | **Required.** Your LibreNMS address. The API URL (`.../api/v0`) works too. |
 | `LIBRENMS_TOKEN` | | **Required.** A read-only user's API token. |
+| `LIBRENMS_WRITE_TOKEN` | | The API token of a different user, who may acknowledge alerts. Only for `MCP_ENABLE_WRITES`. |
 | `LIBRENMS_BACKUP_URL` | | Another address for the same server, used when the main one doesn't answer |
 | `LIBRENMS_TRUSTED_CERTS` | | SHA-256 fingerprints of certificates to trust when the normal checks reject them, comma-separated |
 | `LIBRENMS_TIMEOUT` | `30` | Request timeout in seconds, at least 5, for LibreNMS, Unimus and Graylog |
@@ -228,8 +231,9 @@ Every setting is an environment variable. Only `LIBRENMS_URL` and `LIBRENMS_TOKE
 
 | Variable | Default | What it's for |
 | --- | --- | --- |
-| `MCP_TOOLS_ALLOW` | | Offer only these tools, by name and comma-separated, such as `find_device,device_health`. Unset, every tool is on. |
+| `MCP_TOOLS_ALLOW` | | Offer only these tools, by name and comma-separated, such as `find_device,device_health`. Unset, every tool that only reads is on. |
 | `MCP_TOOLS_DENY` | | Turn these tools off, by name and comma-separated. `config_backup,config_diff,recent_config_changes,what_changed` turns off every tool that can return something from Unimus. This wins over `MCP_TOOLS_ALLOW`. A tool that's off isn't listed and can't be called. A name that isn't a tool stops the server at startup, and the startup log lists the tools that are on. |
+| `MCP_ENABLE_WRITES` | `off` | Set it to `ack` to offer `acknowledge_alert`, which acknowledges an alert once a person approves it. It needs `LIBRENMS_WRITE_TOKEN`. See [Acknowledge alerts](docs/guide/how-to/acknowledge-alerts.md). |
 | `MCP_MAX_CONCURRENT_REQUESTS` | `8` | The most requests in flight to each of LibreNMS, Unimus and Graylog (1 to 256). Others wait their turn, and the wait never counts towards `LIBRENMS_TIMEOUT`. A call that waited a second or more says so in its result's `throttling`, so the assistant can slow down. |
 | `MCP_RATE_LIMIT_PER_MINUTE` | `0` | The most tool calls each client may make in any minute (up to 10000), or `0` for no limit. Over HTTP, each token is a client. The server doesn't run a call over the limit, and its result says how long to wait. |
 | `MCP_MAX_RESULT_BYTES` | `16384` | The most JSON one tool call returns. The server sends it twice, as text and as structured content, so a message can be up to about twice this size. |
@@ -299,9 +303,12 @@ Every tool call writes one line of JSON to stderr, beside the server's other log
 | `tool` | The tool asked for |
 | `arguments` | The arguments that tool takes, with anything that looks like a secret and the server's own credentials redacted. Text over 256 characters is recorded as its length. |
 | `undeclared_arguments` | How many other arguments were sent. Their names and values aren't recorded. |
-| `status` | `ok`, `stale` (the last known answer, because LibreNMS couldn't be reached), `error` (the tool couldn't answer), `rejected` (no such tool, a tool that's off, arguments that don't fit, or a call that couldn't be read), `rate_limited`, `cancelled` or `failed` |
+| `status` | `ok`, `stale` (the last known answer, because LibreNMS couldn't be reached), `error` (the tool couldn't answer), `rejected` (no such tool, a tool that's off, arguments that don't fit, or a call that couldn't be read), `rate_limited`, `cancelled`, `failed` or `awaiting_approval` (the person was asked, and nothing has been done) |
+| `approval` | Only for `acknowledge_alert`: `approved`, `refused` or `not_possible` (the client can't ask) |
 | `result_bytes` | The size of the result: its text in UTF-8, plus any image |
 | `duration_ms` | How long the call took |
+
+An acknowledgement leaves two entries: one when the person is asked, and one with their answer and how it went.
 
 With `AUDIT_GELF_URL` set, entries also go to Graylog as GELF messages with the same fields (`_tool`, `_token_label`, `_arguments` as JSON text, and so on). Delivery is best effort and never holds up a call. If Graylog can't keep up or can't be reached, the server logs that once and carries on, and stderr still has every entry.
 

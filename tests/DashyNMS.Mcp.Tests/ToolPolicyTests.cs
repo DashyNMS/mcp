@@ -6,17 +6,33 @@ namespace DashyNMS.Mcp.Tests;
 /// <summary>Turning tools off by name (#37): the lists, and that a tool that's off can be neither seen nor called.</summary>
 public sealed class ToolPolicyTests
 {
+    /// <summary>Off in every test that doesn't turn it on.</summary>
+    private const string Writes = "acknowledge_alert";
+
     private static ToolPolicy Parse(string? allow, string? deny, out List<string> problems)
         => ToolPolicy.Parse(allow, deny, problems = []);
 
     [Fact]
-    public void Every_tool_is_on_by_default()
+    public void Every_tool_that_only_reads_is_on_by_default()
     {
         var policy = Parse(null, null, out var problems);
 
         Assert.Empty(problems);
-        Assert.Equal(ToolCatalogue.Names, policy.On);
-        Assert.Empty(policy.Off);
+        Assert.Equal(CatalogueMatch.ReadOnlyNames, policy.On);
+        Assert.Equal([Writes], policy.Off);
+    }
+
+    [Fact]
+    public void Acknowledging_needs_more_than_an_allow_list()
+    {
+        Parse("acknowledge_alert", null, out var problems);
+        Assert.Contains("MCP_ENABLE_WRITES=ack", Assert.Single(problems), StringComparison.Ordinal);
+
+        problems = [];
+        Assert.Equal(ToolCatalogue.Names, ToolPolicy.Parse(null, null, problems, acknowledge: true).On);
+        Assert.False(ToolPolicy.Parse(null, Writes, problems, acknowledge: true).IsOn(Writes));
+        Assert.False(ToolPolicy.Parse("find_device", null, problems, acknowledge: true).IsOn(Writes));
+        Assert.Empty(problems);
     }
 
     [Fact]
@@ -27,8 +43,8 @@ public sealed class ToolPolicyTests
         Assert.Empty(problems);
         Assert.False(policy.IsOn("what_changed"));
         Assert.False(policy.IsOn("graph"));
-        Assert.Equal(ToolCatalogue.Names.Count - 2, policy.On.Count);
-        Assert.Equal(2, policy.Off.Count);
+        Assert.Equal(ToolCatalogue.Names.Count - 3, policy.On.Count);
+        Assert.Equal(3, policy.Off.Count);
     }
 
     [Fact]
@@ -57,7 +73,7 @@ public sealed class ToolPolicyTests
         var policy = Parse(null, " Graph , ", out var problems);
 
         Assert.Empty(problems);
-        Assert.Equal(["graph"], policy.Off);
+        Assert.Equal([Writes, "graph"], policy.Off);
     }
 
     [Theory]
@@ -98,7 +114,7 @@ public sealed class ToolPolicyTests
 
         var list = await server.RequestAsync(2, "tools/list", "{}", cts.Token);
         var listed = list.GetProperty("result").GetProperty("tools").EnumerateArray().Select(t => t.GetProperty("name").GetString()!).ToList();
-        Assert.Equal(ToolCatalogue.Names.Except(["device_health", "graph"]).Order(), listed.Order());
+        Assert.Equal(CatalogueMatch.ReadOnlyNames.Except(["device_health", "graph"]).Order(), listed.Order());
 
         var asked = librenms.Requests.Length;
         var call = await server.RequestAsync(3, "tools/call", """{"name":"device_health","arguments":{"device":"core-sw1"}}""", cts.Token);
@@ -109,7 +125,7 @@ public sealed class ToolPolicyTests
         Assert.Equal("ok", allowed.GetProperty("status").GetString());
 
         var stderr = await server.StopAsync(cts.Token);
-        Assert.Contains("28 of 30 tools are on", stderr, StringComparison.Ordinal);
+        Assert.Contains("28 of 31 tools are on", stderr, StringComparison.Ordinal);
         Assert.Contains("Off: ", stderr, StringComparison.Ordinal);
     }
 

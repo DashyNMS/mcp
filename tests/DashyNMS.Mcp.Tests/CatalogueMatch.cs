@@ -13,16 +13,22 @@ internal static partial class CatalogueMatch
 {
     private static readonly HashSet<string> PropertyKeys = ["description", "type", "default", "items"];
 
-    public static void AssertEqual(JsonElement tools)
+    /// <summary>What's listed when the operator has turned nothing on: every tool that only reads.</summary>
+    public static readonly string[] ReadOnlyNames = ToolCatalogue.Tools.Where(t => t.ReadOnly).Select(t => t.Name).ToArray();
+
+    public static void AssertEqual(JsonElement tools) => AssertEqual(tools, ReadOnlyNames);
+
+    public static void AssertEqual(JsonElement tools, IReadOnlyCollection<string> names)
     {
         var listed = tools.EnumerateArray().ToDictionary(t => t.GetProperty("name").GetString()!, StringComparer.Ordinal);
-        Assert.Equal(ToolCatalogue.Names.Order(StringComparer.Ordinal), listed.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(names.Order(StringComparer.Ordinal), listed.Keys.Order(StringComparer.Ordinal));
 
-        foreach (var tool in ToolCatalogue.Tools)
+        foreach (var tool in ToolCatalogue.Tools.Where(t => names.Contains(t.Name)))
         {
             var json = listed[tool.Name];
             Assert.Equal(tool.Title, json.GetProperty("title").GetString());
             Assert.Equal(tool.Title, json.GetProperty("annotations").GetProperty("title").GetString());
+            Assert.Equal(tool.ReadOnly, json.GetProperty("annotations").GetProperty("readOnlyHint").GetBoolean());
             Assert.Equal(tool.Description, json.GetProperty("description").GetString());
 
             var schema = json.GetProperty("inputSchema");

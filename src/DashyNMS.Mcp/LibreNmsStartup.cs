@@ -22,7 +22,8 @@ public sealed class LibreNmsStartup(ILibreNmsClient client, ILogger<LibreNmsStar
     /// answers from before to give meanwhile (#39). A refused token or an
     /// untrusted certificate stops the server as always.
     /// </param>
-    public async Task<string?> ConnectAsync(LibreNmsConnection connection, bool canWait, CancellationToken cancellationToken)
+    /// <param name="tokenKey">The setting the connection's token came from, for saying which one was refused.</param>
+    public async Task<string?> ConnectAsync(LibreNmsConnection connection, bool canWait, CancellationToken cancellationToken, string tokenKey = McpOptions.LibreNmsToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
 
@@ -31,7 +32,7 @@ public sealed class LibreNmsStartup(ILibreNmsClient client, ILogger<LibreNmsStar
         {
             if (!canWait || result.IsAuthenticationFailure || result.UntrustedCertificate is not null)
             {
-                return Describe(connection, result);
+                return Describe(connection, result, tokenKey);
             }
 
             client.Connect(connection, startOnBackup: false);
@@ -84,7 +85,7 @@ public sealed class LibreNmsStartup(ILibreNmsClient client, ILogger<LibreNmsStar
         return null;
     }
 
-    internal static string Describe(LibreNmsConnection connection, ConnectionTestResult result)
+    internal static string Describe(LibreNmsConnection connection, ConnectionTestResult result, string tokenKey = McpOptions.LibreNmsToken)
     {
         if (result.UntrustedCertificate is { } certificate)
         {
@@ -93,7 +94,7 @@ public sealed class LibreNmsStartup(ILibreNmsClient client, ILogger<LibreNmsStar
 
         if (result.IsAuthenticationFailure)
         {
-            return $"LibreNMS at {connection.WebRoot} refused the API token. Check {McpOptions.LibreNmsToken}.";
+            return $"LibreNMS at {connection.WebRoot} refused the API token. Check {tokenKey}.";
         }
 
         return $"Couldn't connect to LibreNMS at {connection.WebRoot}: {result.ErrorMessage}";

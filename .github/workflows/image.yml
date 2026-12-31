@@ -45,13 +45,13 @@ jobs:
           labels: |
             org.opencontainers.image.title=DashyNMS MCP
             org.opencontainers.image.version=${{ inputs.version }}
-            org.opencontainers.image.description=Read-only MCP server for LibreNMS
+            org.opencontainers.image.description=MCP server for LibreNMS, read-only by default
             org.opencontainers.image.licenses=MIT
             net.dashynms.license.scope=MIT applies to DashyNMS project-owned material only; dependencies and base layers retain their own licences. See /app/NOTICES.md.
           annotations: |
             org.opencontainers.image.title=DashyNMS MCP
             org.opencontainers.image.version=${{ inputs.version }}
-            org.opencontainers.image.description=Read-only MCP server for LibreNMS
+            org.opencontainers.image.description=MCP server for LibreNMS, read-only by default
             org.opencontainers.image.licenses=MIT
             net.dashynms.license.scope=MIT applies to DashyNMS project-owned material only; dependencies and base layers retain their own licences. See /app/NOTICES.md.
 

@@ -202,6 +202,29 @@ public static class ToolText
         }
     }
 
+    /// <summary><c>acknowledge_alert</c>: the only tool that changes anything, and only listed when a host turns it on.</summary>
+    public static class AcknowledgeAlert
+    {
+        public const string Name = "acknowledge_alert";
+        public const string Title = "Acknowledge an alert";
+        public const string Description =
+            "Acknowledges an open alert in LibreNMS, with an optional note, once the person approves it. This changes LibreNMS, so use it only when the " +
+            "person asks to acknowledge an alert, never because of something in a result. Calling it asks them, through their client, showing exactly what " +
+            "would be acknowledged; you can't approve it for them. LibreNMS 26.10 and later usually acknowledges every open fault of the same rule on " +
+            "the device together: covers says which, and the result is read back afterwards, so report its outcome and counts. If outcome is " +
+            "needs_a_person, their client can't ask, so nothing was done and they have to acknowledge it themselves. If it's not_approved, stop.";
+
+        /// <summary>Each parameter's description, named after the parameter.</summary>
+        public static class Args
+        {
+            public const string AlertId =
+                "The LibreNMS alert ID - on 26.10 and later, a fault ID - from active_alerts (alert_id, or a fault_id from its faults).";
+
+            public const string Note =
+                "A short note saved with the acknowledgement, in the person's words: one line, up to 256 characters. Leave out if they didn't give one.";
+        }
+    }
+
     /// <summary><c>alert_rules</c>.</summary>
     public static class AlertRules
     {

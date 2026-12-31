@@ -153,7 +153,7 @@ public sealed class HttpTransportTests : IDisposable
         await using (var client = await server.ConnectAsync(Alice, "sdk-client", protocolVersion, _cts.Token))
         {
             var tools = await client.ListToolsAsync(cancellationToken: _cts.Token);
-            Assert.Equal(ToolCatalogue.Names.Order(), tools.Select(t => t.Name).Order());
+            Assert.Equal(CatalogueMatch.ReadOnlyNames.Order(), tools.Select(t => t.Name).Order());
             var result = await client.CallToolAsync("find_device", new Dictionary<string, object?> { ["query"] = "core" }, cancellationToken: _cts.Token);
             Assert.NotEqual(true, result.IsError);
         }

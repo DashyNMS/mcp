@@ -55,7 +55,14 @@ public sealed record ToolDefinition(
     string Title,
     string Description,
     IReadOnlyList<ToolParameter> Parameters,
-    IReadOnlyList<string> NamedTools);
+    IReadOnlyList<string> NamedTools)
+{
+    /// <summary>
+    /// False for a tool that changes something. MCP lists those only when the operator turns them on, and
+    /// each asks a person before it acts. A host that can't do the same leaves them out.
+    /// </summary>
+    public bool ReadOnly { get; init; } = true;
+}
 
 /// <summary>
 /// Every tool DashyNMS's MCP server lists, with the same names, descriptions and parameters, for hosts
@@ -135,6 +142,15 @@ public static class ToolCatalogue
                 new("verbose", ToolParameterType.Boolean, ToolText.AlertRules.Args.Verbose) { Default = false },
             ],
             []),
+        new(ToolText.AcknowledgeAlert.Name, ToolText.AcknowledgeAlert.Title, ToolText.AcknowledgeAlert.Description,
+            [
+                new("alert_id", ToolParameterType.Integer, ToolText.AcknowledgeAlert.Args.AlertId) { Required = true },
+                new("note", ToolParameterType.String, ToolText.AcknowledgeAlert.Args.Note),
+            ],
+            [ToolText.ActiveAlerts.Name])
+        {
+            ReadOnly = false,
+        },
         new(ToolText.PortStatus.Name, ToolText.PortStatus.Title, ToolText.PortStatus.Description,
             [
                 new("device", ToolParameterType.String, ToolText.PortStatus.Args.Device) { Required = true },

@@ -177,7 +177,7 @@ public sealed class GelfAuditSink : BackgroundService, IAuditSink
             ["host"] = host,
             ["short_message"] = $"MCP tool call {entry.Tool}: {entry.Status}",
             ["timestamp"] = Math.Round(entry.Time.ToUnixTimeMilliseconds() / 1000d, 3),
-            ["level"] = entry.Status is AuditStatus.Ok or AuditStatus.Cancelled ? 6 : 4,
+            ["level"] = entry.Status is AuditStatus.Ok or AuditStatus.Cancelled or AuditStatus.AwaitingApproval ? 6 : 4,
             ["_event"] = "tool_call",
             ["_transport"] = entry.Transport,
             ["_tool"] = entry.Tool,
@@ -197,6 +197,7 @@ public sealed class GelfAuditSink : BackgroundService, IAuditSink
         Add("_token_label", entry.TokenLabel);
         Add("_client_name", entry.ClientName);
         Add("_client_version", entry.ClientVersion);
+        Add("_approval", entry.Approval);
 
         // GELF fields are text or numbers, so the arguments go as their JSON.
         Add("_arguments", entry.Arguments?.ToJsonString());
