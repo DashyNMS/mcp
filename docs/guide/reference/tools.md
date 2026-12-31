@@ -10,6 +10,7 @@ The assistant chooses these itself. You need their names to [turn one off](../ho
 | `active_alerts` | What's alerting, or what was raised in a window of time |
 | `network_events` | What happened across the network, and when |
 | `health_overview` | Sensors near or past their limits, worst first |
+| `routing_overview` | Every BGP session with problems first, OSPF neighbours that aren't full, and VRFs |
 | `firmware_vulnerabilities` | Which devices run firmware with published vulnerabilities, and which to look at first |
 | `top_interfaces`, `top_errors`, `top_devices` | What's busiest or failing |
 | `list_groups_and_locations` | Device groups and locations, with how many devices are down |

@@ -1,4 +1,5 @@
 using DashyNMS.Agent.Catalogue;
+using DashyNMS.Agent.Routing;
 using DashyNMS.Agent.Tools;
 
 namespace DashyNMS.Agent.Tests;
@@ -23,6 +24,7 @@ public sealed class CatalogueLimitsTests
         { ToolText.TopErrors.Name, NetworkTools.DefaultTop, NetworkTools.MaxTop },
         { ToolText.TopDevices.Name, NetworkTools.DefaultTop, NetworkTools.MaxTop },
         { ToolText.HealthOverview.Name, HealthTools.DefaultReadings, HealthTools.MaxReadings },
+        { ToolText.RoutingOverview.Name, RoutingOverview.DefaultRows, RoutingOverview.MaxRows },
         { ToolText.FirmwareVulnerabilities.Name, VulnerabilityTools.DefaultRows, VulnerabilityTools.MaxRows },
         { ToolText.DeviceEvents.Name, EventTools.DefaultEvents, EventTools.MaxEvents },
         { ToolText.NetworkEvents.Name, NetworkTools.DefaultEvents, NetworkTools.MaxEvents },
