@@ -39,6 +39,7 @@ internal static class ToolOutputs
         [ToolText.ConfigBackup.Name] = [typeof(ConfigBackupData)],
         [ToolText.ConfigDiff.Name] = [typeof(ConfigDiffData)],
         [ToolText.DashynmsHelp.Name] = [typeof(HelpSearchData), typeof(HelpPageData), typeof(HelpContentsData)],
+        [ToolText.DeviceDependencies.Name] = [typeof(DeviceDependenciesData)],
         [ToolText.DeviceDetails.Name] = [typeof(DeviceDetailsData)],
         [ToolText.DeviceEvents.Name] = [typeof(DeviceEventsData)],
         [ToolText.DeviceHealth.Name] = [typeof(DeviceHealthData)],

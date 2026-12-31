@@ -263,6 +263,33 @@ public static class ToolText
         }
     }
 
+    /// <summary><c>device_dependencies</c>.</summary>
+    public static class DeviceDependencies
+    {
+        public const string Name = "device_dependencies";
+        public const string Title = "Device dependencies";
+        public const string Description =
+            "What one device depends on and what depends on it, from the parents set in LibreNMS, for questions like \"if this switch goes down, what goes with it?\" " +
+            "or \"is this device down, or just behind something that is?\". dependents is everything behind it, children first (steps 1), each with if_down: " +
+            "cut_off (every path left to it is through this device or already down), has_other_path (another parent is up), or uncertain (its other parents are disabled, hidden or have no known state). " +
+            "For a device that's down, fault_is says where the fault most likely is: itself (a parent is up, or it's at the top), above (every parent is down; likely_faults names the highest devices seen to be down, so ask about each to check its own fault), or unknown. " +
+            "Totals cover every page. Only devices this account can see are included; hidden_parent_ids are parents it can't. " +
+            "No parents and no dependents means nobody has set them, not that nothing would be affected: device_neighbours then shows what it's connected to.";
+
+        /// <summary>Each parameter's description, named after the parameter.</summary>
+        public static class Args
+        {
+            public const string Device =
+                "The device: hostname, display name, IP address or LibreNMS device ID.";
+
+            public const string Offset =
+                "How many rows to skip in each list, for paging. Start at 0, then use the next_offset a list's page gives.";
+
+            public const string Limit =
+                "How many rows to return in each list, 1 to 100. Defaults to 25.";
+        }
+    }
+
     /// <summary><c>device_neighbours</c>.</summary>
     public static class DeviceNeighbours
     {
