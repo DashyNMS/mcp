@@ -18,8 +18,10 @@ public sealed record WirelessLimit(string? Type, string? Description, double? Va
 /// <param name="SignalDbm">The weakest signal it receives. Like every number here, null when it reports none or is down, as LibreNMS's would be old.</param>
 /// <param name="Errors">Its error counts added together.</param>
 /// <param name="ErrorRatioPercent">The worst of its error ratios.</param>
+/// <param name="OutsideLimits">The first <see cref="WirelessOverview.MaxLimits"/>, critical ones first.</param>
+/// <param name="MoreOutsideLimits">How many more there are; null when that's all of them.</param>
 public sealed record WirelessDevice(DeviceBrief Device, string Condition, double? AccessPoints, double? Clients, double? SignalDbm,
-    double? Errors, double? ErrorRatioPercent, IReadOnlyList<WirelessLimit>? OutsideLimits);
+    double? Errors, double? ErrorRatioPercent, IReadOnlyList<WirelessLimit>? OutsideLimits, int? MoreOutsideLimits);
 
 /// <summary>Every device that could be read, on every page. Each is in exactly one count from <paramref name="DeviceDown"/> to <paramref name="NoReading"/>.</summary>
 /// <param name="AccessPoints">Null when no device that's up counts them, which isn't none.</param>
@@ -46,6 +48,9 @@ public sealed class WirelessOverview(WirelessSource source, DeviceDirectory dire
 {
     public const int DefaultRows = 25;
     public const int MaxRows = 100;
+
+    /// <summary>A controller can have a reading for every radio, and one device's have to fit in an answer.</summary>
+    public const int MaxLimits = 10;
 
     /// <summary>Worst first.</summary>
     private static readonly string[] Conditions = ["device_down", "critical", "warning", "ok", "no_reading"];
@@ -100,7 +105,7 @@ public sealed class WirelessOverview(WirelessSource source, DeviceDirectory dire
         // Not its state, which for an ignored device is that it's ignored, whether or not it's down.
         if (device.ReportedStatus == false)
         {
-            return new WirelessDevice(d, "device_down", null, null, null, null, null, null);
+            return new WirelessDevice(d, "device_down", null, null, null, null, null, null, null);
         }
 
         var summary = WirelessFleet.Summarise(device.DeviceId, readings);
@@ -116,7 +121,7 @@ public sealed class WirelessOverview(WirelessSource source, DeviceDirectory dire
             summary.ApCount, summary.Clients, WeakestSignal(readings),
             Sum(readings.Where(r => r.HasClass("errors")).Select(r => r.Current)),
             readings.Where(r => r.HasClass("error-ratio")).Max(r => r.Current),
-            outside.Count > 0 ? outside : null);
+            outside.Count > 0 ? outside.Take(MaxLimits).ToList() : null, outside.Count > MaxLimits ? outside.Count - MaxLimits : null);
     }
 
     /// <summary>

@@ -227,15 +227,149 @@ public sealed class WirelessToolsTests
     [Fact]
     public async Task Too_long_an_answer_is_a_shorter_page_not_a_cut_one()
     {
-        var sensors = string.Join(',', Enumerable.Range(1, 60).Select(i =>
-            $$"""{"sensor_id":{{i}},"sensor_deleted":0,"sensor_class":"power","sensor_descr":"{{new string('x', 80)}}","sensor_current":-80,"sensor_limit_low":-70}"""));
-        _nms.Transport.On("devices/3/wireless-sensors", $$"""{"status":"ok","wireless_sensors":[{{sensors}}]}""")
-            .On("devices/4/wireless-sensors", $$"""{"status":"ok","wireless_sensors":[{{sensors}}]}""");
+        var devices = string.Join(',', Enumerable.Range(100, 100).Select(i =>
+            $$"""{"device_id":{{i}},"hostname":"ap{{i}}.{{new string('x', 60)}}.example.net","ip":"192.0.2.1","os":"airos","type":"wireless","status":1,"disabled":0}"""));
+        _nms.Transport.On("devices", $$"""{"status":"ok","devices":[{{devices}}]}""");
+        foreach (var id in Enumerable.Range(100, 100))
+        {
+            _nms.Transport.On($"devices/{id}/wireless-sensors", Link(id, -60, errors: 1));
+        }
+
+        var root = await Read(limit: 100);
+
+        Assert.False(root.TryGetProperty("truncated", out _));
+        Assert.InRange(Rows(root.GetProperty("data")).Count, 1, 99);
+        Assert.Equal(Rows(root.GetProperty("data")).Count, root.GetProperty("data").GetProperty("page").GetProperty("next_offset").GetInt32());
+    }
+
+    [Fact]
+    public async Task A_device_with_a_great_many_readings_outside_limits_still_fits()
+    {
+        var sensors = string.Join(',', Enumerable.Range(1, 120).Select(i =>
+            $$"""{"sensor_id":{{i}},"sensor_deleted":0,"sensor_class":"power","sensor_descr":"{{new string('x', 80)}}","sensor_current":{{-80 - i}},"sensor_limit_low":-70}"""));
+        _nms.Transport.On("devices/8/wireless-sensors", $$"""{"status":"ok","wireless_sensors":[{{sensors}}]}""");
+
+        var row = Rows((await Read()).GetProperty("data"))[1];
+
+        Assert.Equal((10, 110, -200), (row.GetProperty("outside_limits").GetArrayLength(), row.GetProperty("more_outside_limits").GetInt32(), Number(row, "signal_dbm")));
+    }
+
+    [Fact]
+    public async Task A_device_that_never_answers_in_time_doesnt_hold_up_the_rest_for_ever()
+    {
+        await Read();
+        _nms.Transport.On("devices", """
+            {"status":"ok","devices":[
+              {"device_id":1,"hostname":"new-os.example.net","os":"aaa","type":"network","status":1,"disabled":0},
+              {"device_id":3,"hostname":"link-a.example.net","os":"airos","type":"network","status":1,"disabled":0},
+              {"device_id":4,"hostname":"link-b.example.net","os":"airos","type":"network","status":1,"disabled":0},
+              {"device_id":8,"hostname":"ap-lobby.example.net","os":"zzz","type":"network","status":1,"disabled":0}
+            ]}
+            """);
+        _nms.Time.Advance(TimeSpan.FromMinutes(6));
+        var real = _nms.Client.Devices;
+        var devices = Substitute.For<DesktopNMS.Core.Api.IDevicesApi>();
+        var inTurn = new SemaphoreSlim(0);
+        devices.ListAsync(Arg.Any<CancellationToken>()).Returns(c => real.ListAsync(c.Arg<CancellationToken>()));
+        devices.GetWirelessSensorsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(async c =>
+        {
+            if (c.Arg<int>() == 1)
+            {
+                await inTurn.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
+                _nms.Time.Advance(TimeSpan.FromSeconds(21));
+                await Task.Delay(Timeout.Infinite, c.Arg<CancellationToken>());
+            }
+
+            var answer = await real.GetWirelessSensorsAsync(c.Arg<int>(), c.Arg<CancellationToken>());
+            if (c.Arg<int>() == 8)
+            {
+                inTurn.Release();
+            }
+
+            return answer;
+        });
+        _nms.Client.Devices.Returns(devices);
+
+        // The known links are read first, though the new OS's device uses up the time.
+        var first = await Read();
+        Assert.Equal(new[] { "ap-lobby", "link-a", "link-b" }, Rows(first.GetProperty("data")).Select(d => Host(d).Split('.')[0]).Order());
+        Assert.Equal((0, 0, 1), Missing(first));
+
+        // And again once those readings have expired.
+        _nms.Time.Advance(TimeSpan.FromMinutes(6));
+        inTurn.Release();
+        Assert.Equal(3, Rows((await Read()).GetProperty("data")).Count);
+    }
+
+    [Fact]
+    public async Task A_known_device_that_never_answers_doesnt_stop_others_being_found()
+    {
+        var real = _nms.Client.Devices;
+        var devices = Substitute.For<DesktopNMS.Core.Api.IDevicesApi>();
+        devices.ListAsync(Arg.Any<CancellationToken>()).Returns(c => real.ListAsync(c.Arg<CancellationToken>()));
+        devices.GetWirelessSensorsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(async c =>
+        {
+            // The controller, which LibreNMS types as wireless, so it's read before anything is probed.
+            if (c.Arg<int>() == 2)
+            {
+                _nms.Time.Advance(TimeSpan.FromSeconds(21));
+                await Task.Delay(Timeout.Infinite, c.Arg<CancellationToken>());
+            }
+
+            return await real.GetWirelessSensorsAsync(c.Arg<int>(), c.Arg<CancellationToken>());
+        });
+        _nms.Client.Devices.Returns(devices);
+        await Read();
+
+        var second = await Read();
+
+        Assert.Equal(new[] { "ap-lobby", "link-a", "link-b", "link-c" }, Rows(second.GetProperty("data")).Select(d => Host(d).Split('.')[0]).Order());
+        Assert.Equal((0, 0, 1), Missing(second));
+    }
+
+    [Fact]
+    public async Task One_device_that_hangs_leaves_time_for_the_rest_of_the_same_read()
+    {
+        var real = _nms.Client.Devices;
+        var devices = Substitute.For<DesktopNMS.Core.Api.IDevicesApi>();
+        devices.ListAsync(Arg.Any<CancellationToken>()).Returns(c => real.ListAsync(c.Arg<CancellationToken>()));
+        devices.GetWirelessSensorsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(async c =>
+        {
+            if (c.Arg<int>() == 2)
+            {
+                // Past one device's share of the time, and well short of all of it.
+                _nms.Time.Advance(TimeSpan.FromSeconds(6));
+                await Task.Delay(Timeout.Infinite, c.Arg<CancellationToken>());
+            }
+
+            return await real.GetWirelessSensorsAsync(c.Arg<int>(), c.Arg<CancellationToken>());
+        });
+        _nms.Client.Devices.Returns(devices);
 
         var root = await Read();
 
-        Assert.False(root.TryGetProperty("truncated", out _));
-        Assert.Equal(Rows(root.GetProperty("data")).Count, root.GetProperty("data").GetProperty("page").GetProperty("next_offset").GetInt32());
+        Assert.Equal(new[] { "ap-lobby", "link-a", "link-b", "link-c" }, Rows(root.GetProperty("data")).Select(d => Host(d).Split('.')[0]).Order());
+        Assert.Equal((0, 0, 1), Missing(root));
+
+        // Next time it waits until everything else has been asked.
+        _nms.Time.Advance(TimeSpan.FromMinutes(6));
+        devices.ClearReceivedCalls();
+        await Read();
+        Assert.Equal(2, devices.ReceivedCalls().Where(c => c.GetMethodInfo().Name == "GetWirelessSensorsAsync").Select(c => (int)c.GetArguments()[0]!).Last());
+    }
+
+    [Fact]
+    public async Task No_more_than_three_devices_of_an_OS_are_probed()
+    {
+        var devices = string.Join(',', Enumerable.Range(20, 8).Select(i => $$"""{"device_id":{{i}},"hostname":"sw{{i}}.example.net","os":"ios","status":1,"disabled":0}"""));
+        _nms.Transport.On("devices", $$"""{"status":"ok","devices":[{"device_id":8,"hostname":"ap-lobby.example.net","os":"airos","type":"wireless","status":1,"disabled":0},{{devices}}]}""");
+        foreach (var id in Enumerable.Range(20, 8))
+        {
+            _nms.Transport.Fails($"devices/{id}/wireless-sensors", HttpStatusCode.Forbidden);
+        }
+
+        Assert.Equal((3, 0, 0), Missing(await Read()));
+        Assert.Equal(new[] { 8, 20, 21, 22 }, Asked().Order());
     }
 
     [Theory]

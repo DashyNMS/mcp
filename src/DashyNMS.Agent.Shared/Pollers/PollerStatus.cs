@@ -26,15 +26,16 @@ public sealed record PollerRow(string? Name, string Condition, bool? Primary, IR
 public sealed record PollerGroupRow(int GroupId, string? Name, string? Condition, IReadOnlyList<string>? Pollers, int? Devices, int? Overdue, int? NeverPolled);
 
 /// <param name="Device">Null when it isn't in the device list, and <paramref name="Hostname"/> names it.</param>
-/// <param name="Condition">overdue, never_polled or device_down.</param>
+/// <param name="Condition">overdue, status_unknown (overdue, but it may be down), never_polled or device_down.</param>
 /// <param name="PollSeconds">How long its last poll took.</param>
 public sealed record OverdueDevice(DeviceBrief? Device, string? Hostname, string Condition, DateTime? LastPolled, double? PollSeconds, string? Group);
 
 public sealed record PollerTotals(int Total, int NotReporting, int Overloaded, int Ok);
 
 /// <summary>Each device is in exactly one count after <paramref name="Total"/>. Disabled and ignored ones are in none.</summary>
+/// <param name="StatusUnknown">Overdue, but whether they're up couldn't be read, so it may not be a poller's fault.</param>
 /// <param name="DeviceDown">Overdue because they're down: LibreNMS only records a poll that a device answers.</param>
-public sealed record DevicePollTotals(int Total, int Overdue, int NeverPolled, int DeviceDown, int OnTime);
+public sealed record DevicePollTotals(int Total, int Overdue, int StatusUnknown, int NeverPolled, int DeviceDown, int OnTime);
 
 /// <summary>Null where the source couldn't be read, so nothing refused or failed is taken for none.</summary>
 public sealed record PollerStatusTotals(PollerTotals? Pollers, DevicePollTotals? Devices);
@@ -64,22 +65,26 @@ public sealed class PollerStatus(ILibreNmsClient client, DeviceDirectory directo
 
     private static readonly string[] PollerConditions = ["not_reporting", "overloaded", "ok"];
     private static readonly string[] GroupConditions = ["not_served", "behind", "ok"];
-    private static readonly string[] DeviceConditions = ["overdue", "never_polled", "device_down"];
+    private static readonly string[] DeviceConditions = ["overdue", "status_unknown", "never_polled", "device_down"];
 
     public async Task<PollerStatusResult> ReadAsync(PollerStatusRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         Paging.Check(request.Offset, request.Limit, MaxRows);
-        var devices = (await directory.GetAllAsync(cancellationToken).ConfigureAwait(false))
-            .Where(d => !string.IsNullOrEmpty(d.Hostname))
-            .ToLookup(d => d.Hostname!, StringComparer.OrdinalIgnoreCase);
-
-        // Pollers, their groups and the log each have a permission of their own.
+        // Devices, pollers, their groups and the log each have a permission of their own.
+        var deviceList = directory.GetAllAsync(cancellationToken);
+        var devicesRead = Sources.TryAsync(() => deviceList, cancellationToken);
         var pollersRead = Sources.TryAsync(() => Since264(() => client.Pollers.ListAsync(cancellationToken)), cancellationToken);
         var groupsRead = Sources.TryAsync(() => client.PollerGroups.ListAsync(cancellationToken), cancellationToken);
         var logRead = Sources.TryAsync(() => Since264(() => client.Pollers.ListDevicePollsAsync(cancellationToken: cancellationToken)), cancellationToken);
         var overdueRead = Sources.TryAsync(() => Since264(() => client.Pollers.ListDevicePollsAsync(overdueOnly: true, cancellationToken)), cancellationToken);
-        await Task.WhenAll(pollersRead, groupsRead, logRead, overdueRead).ConfigureAwait(false);
+        await Task.WhenAll(devicesRead, pollersRead, groupsRead, logRead, overdueRead).ConfigureAwait(false);
+
+        if (!devicesRead.Result.Ok && !pollersRead.Result.Ok && !groupsRead.Result.Ok && !logRead.Result.Ok && !overdueRead.Result.Ok)
+        {
+            // Nothing could be read, so there's no answer to give in part: this throws why.
+            await deviceList.ConfigureAwait(false);
+        }
 
         var unavailable = new List<Unavailable>();
         IReadOnlyList<T>? Use<T>(Fetched<IReadOnlyList<T>> read, string source)
@@ -92,32 +97,37 @@ public sealed class PollerStatus(ILibreNmsClient client, DeviceDirectory directo
             return read.Value;
         }
 
+        var devices = (Use(devicesRead.Result, "device list") ?? [])
+            .Where(d => !string.IsNullOrEmpty(d.Hostname))
+            .ToLookup(d => d.Hostname!, StringComparer.OrdinalIgnoreCase);
         var pollers = Use(pollersRead.Result, "pollers")?.Select(p => (Poller: p, Condition: ConditionOf(p))).ToList();
         var groupNames = (Use(groupsRead.Result, "poller group names") ?? []).ToLookup(g => g.Id, g => g.GroupName);
         var log = Use(logRead.Result, "device polls");
         var overdueLog = Use(overdueRead.Result, "overdue devices");
 
         // The log leaves out who's overdue, and the overdue list leaves out who has never been polled.
+        // Without the log, those that are overdue are still known, but nothing else about the rest.
         List<(DevicePoll Poll, Device? Device, string? Condition)>? polls = null;
-        if (log is not null && overdueLog is not null)
+        if (overdueLog is not null)
         {
             var overdue = overdueLog.Select(d => d.Hostname).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            polls = log.Select(poll =>
+            polls = (log ?? overdueLog).Select(poll =>
             {
                 var device = devices[poll.Hostname].FirstOrDefault();
                 var late = poll.LastPolled is null || overdue.Contains(poll.Hostname);
-                return (poll, device, !late ? null : device?.ReportedStatus == false ? "device_down" : poll.LastPolled is null ? "never_polled" : "overdue");
+                return (poll, device, !late ? null : device?.ReportedStatus == false ? "device_down" : poll.LastPolled is null ? "never_polled"
+                    : device?.ReportedStatus == true ? "overdue" : "status_unknown");
             }).ToList();
         }
 
         string GroupName(int id) => groupNames[id].FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))
-            ?? log?.FirstOrDefault(p => p.PollerGroupId == id && !string.IsNullOrWhiteSpace(p.PollerGroup))?.PollerGroup
+            ?? (log ?? overdueLog)?.FirstOrDefault(p => p.PollerGroupId == id && !string.IsNullOrWhiteSpace(p.PollerGroup))?.PollerGroup
             ?? (id == 0 ? GeneralGroup : $"Group {id}");
 
         // Plain pollers and queue workers don't say which groups they serve, so nothing can be said to be unserved.
         var saysGroups = pollers is { Count: > 0 } && pollers.TrueForAll(p => p.Poller.GroupIds.Count > 0);
         var groups = new[] { 0 }.Concat(groupNames.Select(g => g.Key))
-            .Concat((log ?? []).Select(p => p.PollerGroupId))
+            .Concat((log ?? overdueLog ?? []).Select(p => p.PollerGroupId))
             .Concat((pollers ?? []).SelectMany(p => p.Poller.GroupIds))
             .Distinct()
             .Select(id =>
@@ -127,10 +137,13 @@ public sealed class PollerStatus(ILibreNmsClient client, DeviceDirectory directo
                 var count = log?.Count(p => p.PollerGroupId == id);
                 var late = own?.Count(p => p.Condition == "overdue");
                 var isServed = !saysGroups || serving!.Exists(p => p.Condition != "not_reporting");
-                var condition = count == 0 ? "ok" : !isServed ? (count is null ? null : "not_served") : late > 0 ? "behind" : late is null || pollers is null ? null : "ok";
+                var condition = count == 0 ? "ok"
+                    : !isServed ? (count > 0 || own?.Count > 0 ? "not_served" : null)
+                    : late > 0 ? "behind"
+                    : own is null || pollers is null || own.Exists(p => p.Condition == "status_unknown") ? null : "ok";
                 return new PollerGroupRow(id, Clean(GroupName(id)), condition,
                     serving is null || (!saysGroups && serving.Count == 0) ? null : serving.Select(p => Clean(p.Poller.Name)).OfType<string>().ToList(),
-                    count, late, own?.Count(p => p.Condition == "never_polled"));
+                    count, late, log is null ? null : own?.Count(p => p.Condition == "never_polled"));
             })
             .OrderBy(g => g.Condition is null ? GroupConditions.Length : Array.IndexOf(GroupConditions, g.Condition))
             .ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
@@ -158,12 +171,13 @@ public sealed class PollerStatus(ILibreNmsClient client, DeviceDirectory directo
         int Polls(string? condition) => polls!.Count(p => p.Condition == condition);
         var totals = new PollerStatusTotals(
             pollers is null ? null : new PollerTotals(pollers.Count, Pollers("not_reporting"), Pollers("overloaded"), Pollers("ok")),
-            polls is null ? null : new DevicePollTotals(polls.Count, Polls("overdue"), Polls("never_polled"), Polls("device_down"), Polls(null)));
+            polls is null || log is null ? null : new DevicePollTotals(polls.Count, Polls("overdue"), Polls("status_unknown"), Polls("never_polled"), Polls("device_down"), Polls(null)));
 
         // One silent poller isn't a failure when another does its work; every one of them is.
-        var isBehind = totals.Devices?.Overdue > 0 || totals.Pollers?.Overloaded > 0 || groups.Exists(g => g.Condition is "not_served" or "behind")
+        var overdueCount = polls is null ? 0 : Polls("overdue");
+        var isBehind = overdueCount > 0 || totals.Pollers?.Overloaded > 0 || groups.Exists(g => g.Condition is "not_served" or "behind")
             || (totals.Pollers is { Total: > 0 } t && t.NotReporting == t.Total);
-        bool? keepingUp = isBehind ? false : totals.Pollers is null || totals.Devices is null ? null : true;
+        bool? keepingUp = isBehind ? false : totals.Pollers is null || totals.Devices is null or { StatusUnknown: > 0 } ? null : true;
 
         return Page(request.Limit);
 
@@ -188,7 +202,7 @@ public sealed class PollerStatus(ILibreNmsClient client, DeviceDirectory directo
 
             var data = new PollerStatusData(keepingUp, totals, Cut("pollers", pollerRows), Cut("poller_groups", groups), Cut("overdue_devices", lateRows),
                 pages.Count > 0 ? pages : null, unavailable.Count > 0 ? unavailable : null);
-            return new PollerStatusResult(Summarise(data, groups.Count(g => g.Condition == "not_served")), data) { Shorter = () => limit > 1 ? Page(limit / 2) : null };
+            return new PollerStatusResult(Summarise(data, groups.Count(g => g.Condition == "not_served"), overdueCount), data) { Shorter = () => limit > 1 ? Page(limit / 2) : null };
         }
     }
 
@@ -223,7 +237,7 @@ public sealed class PollerStatus(ILibreNmsClient client, DeviceDirectory directo
     }
 
     /// <summary>Our own words and counts only; the lists carry what the network says.</summary>
-    private static string Summarise(PollerStatusData data, int notServed)
+    private static string Summarise(PollerStatusData data, int notServed, int overdue)
     {
         var parts = new List<string>
         {
@@ -252,8 +266,12 @@ public sealed class PollerStatus(ILibreNmsClient client, DeviceDirectory directo
 
         if (data.Totals.Devices is { } devices)
         {
-            Add(DeviceHealth.Count(devices.Total, "device"), (devices.Overdue, "overdue a poll"), (devices.NeverPolled, "never polled"),
+            Add(DeviceHealth.Count(devices.Total, "device"), (devices.Overdue, "overdue a poll"), (devices.StatusUnknown, "overdue that may be down"), (devices.NeverPolled, "never polled"),
                 (devices.DeviceDown, "not polled because they're down"), (devices.OnTime, "polled on time"));
+        }
+        else if (overdue > 0)
+        {
+            parts.Add($"{DeviceHealth.Count(overdue, "device")} overdue a poll.");
         }
 
         if (data.Unavailable is { } missing)

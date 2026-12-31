@@ -32,8 +32,14 @@ public sealed class WirelessSource(ILibreNmsClient client, AgentOptions options,
     /// <summary>How many devices of an OS are asked, when they can't be read, before leaving it for next time.</summary>
     private const int ProbesPerOs = 3;
 
+    /// <summary>The part of the time one device may take: a quarter.</summary>
+    private const int SharesOfBudget = 4;
+
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly ConcurrentDictionary<int, (IReadOnlyList<WirelessSensor> Readings, DateTimeOffset ReadAt)> _read = new();
+    /// <summary>Devices whose time, or the whole read's, ran out while they were being asked.</summary>
+    private readonly ConcurrentDictionary<int, byte> _unfinished = new();
+
     private readonly HashSet<string> _wirelessOses = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTimeOffset> _otherOses = new(StringComparer.OrdinalIgnoreCase);
 
@@ -67,38 +73,57 @@ public sealed class WirelessSource(ILibreNmsClient client, AgentOptions options,
             var missed = new ConcurrentDictionary<int, Missed>();
             var errors = new ConcurrentQueue<Exception>();
 
-            // One that can't be asked says nothing about the rest of its OS, so another is.
-            for (var attempt = 0; attempt < ProbesPerOs; attempt++)
+            // What's known to be wireless first, so looking for more can't use up its time. Devices that ran
+            // out of time before wait until all that is done, so a few slow ones can't hold up the rest for ever.
+            var probed = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var prompt = fleet.Where(d => !_unfinished.ContainsKey(d.DeviceId)).ToList();
+            foreach (var among in new[] { prompt, fleet })
             {
-                var probes = WirelessFleet.ProbeCandidates(fleet.Where(d => !missed.ContainsKey(d.DeviceId)),
-                    _wirelessOses.Concat(_otherOses.Keys).ToHashSet(StringComparer.OrdinalIgnoreCase));
-                if (probes.Count == 0 || (attempt > 0 && deadline.IsCancellationRequested))
-                {
-                    break;
-                }
+                await FetchAsync(Known(among), missed, errors, deadline.Token, cancellationToken).ConfigureAwait(false);
+                await ProbeAsync(among).ConfigureAwait(false);
+                await FetchAsync(Known(among), missed, errors, deadline.Token, cancellationToken).ConfigureAwait(false);
+            }
 
-                await FetchAsync(probes, missed, errors, deadline.Token, cancellationToken).ConfigureAwait(false);
-                foreach (var probe in probes)
+            var devices = Known(fleet);
+
+            List<Device> Known(IReadOnlyCollection<Device> among) => WirelessFleet.DevicesToPoll(among, _wirelessOses)
+                .Concat(among.Where(d => !d.Disabled && string.Equals(d.Type, "wireless", StringComparison.OrdinalIgnoreCase)))
+                .DistinctBy(d => d.DeviceId)
+                .ToList();
+
+            // One that can't be asked says nothing about the rest of its OS, so another is.
+            async Task ProbeAsync(IReadOnlyCollection<Device> among)
+            {
+                while (true)
                 {
-                    if (_read.TryGetValue(probe.DeviceId, out var answer))
+                    // Out of time, each OS not yet asked is counted once as not reached.
+                    var probes = WirelessFleet.ProbeCandidates(among.Where(d => !missed.ContainsKey(d.DeviceId)),
+                            _wirelessOses.Concat(_otherOses.Keys).ToHashSet(StringComparer.OrdinalIgnoreCase))
+                        .Where(d => probed.GetValueOrDefault(d.Os!) < (deadline.IsCancellationRequested ? 1 : ProbesPerOs))
+                        .ToList();
+                    if (probes.Count == 0)
                     {
-                        if (answer.Readings.Count > 0)
+                        return;
+                    }
+
+                    await FetchAsync(probes, missed, errors, deadline.Token, cancellationToken).ConfigureAwait(false);
+                    foreach (var probe in probes)
+                    {
+                        probed[probe.Os!] = probed.GetValueOrDefault(probe.Os!) + 1;
+                        if (_read.TryGetValue(probe.DeviceId, out var answer))
                         {
-                            _wirelessOses.Add(probe.Os!);
-                        }
-                        else
-                        {
-                            _otherOses[probe.Os!] = now;
+                            if (answer.Readings.Count > 0)
+                            {
+                                _wirelessOses.Add(probe.Os!);
+                            }
+                            else
+                            {
+                                _otherOses[probe.Os!] = now;
+                            }
                         }
                     }
                 }
             }
-
-            var devices = WirelessFleet.DevicesToPoll(fleet, _wirelessOses)
-                .Concat(fleet.Where(d => !d.Disabled && string.Equals(d.Type, "wireless", StringComparison.OrdinalIgnoreCase)))
-                .DistinctBy(d => d.DeviceId)
-                .ToList();
-            await FetchAsync(devices, missed, errors, deadline.Token, cancellationToken).ConfigureAwait(false);
 
             // With any device's answer held, even from a moment ago, what failed leaves an answer in part. Left as
             // unreachable, it would have a host put back an older whole one, as if LibreNMS were down.
@@ -149,20 +174,25 @@ public sealed class WirelessSource(ILibreNmsClient client, AgentOptions options,
                     return;
                 }
 
-                using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline);
+                // No one device gets more than a part of the time, or one that hangs could use it all on every read.
+                using var share = new CancellationTokenSource(options.SensorSweepBudget / SharesOfBudget ?? Timeout.InfiniteTimeSpan, time);
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline, share.Token);
                 var read = SourceOutcomes.BeginRead();
                 try
                 {
                     var sensors = await client.Devices.GetWirelessSensorsAsync(id, linked.Token).ConfigureAwait(false);
                     _read[id] = (sensors.Where(s => !s.Deleted).ToList(), time.GetUtcNow());
+                    _unfinished.TryRemove(id, out byte _);
                     SourceOutcomes.Current?.Answered(read);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
                     throw;
                 }
-                catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+                catch (OperationCanceledException) when (deadline.IsCancellationRequested || share.IsCancellationRequested)
                 {
+                    // Not a failure: it may only have been waiting its turn behind other questions.
+                    _unfinished[id] = 0;
                     missed[id] = Missed.NotReached;
                 }
                 catch (Exception ex) when (ToolErrors.MessageFor(ex) is not null && ex is not LibreNmsApiException { IsAuthenticationFailure: true })

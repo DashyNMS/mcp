@@ -45,7 +45,12 @@ internal sealed class FakeTransport : ILibreNmsTransport
     public Task<JsonDocument> SendAsync(HttpMethod method, string relativeUrl, object? body = null, CancellationToken cancellationToken = default)
     {
         Assert.Equal(HttpMethod.Get, method);
-        Requests.Add(relativeUrl);
+        // Some tools ask for several things at once, on more than one thread.
+        lock (Requests)
+        {
+            Requests.Add(relativeUrl);
+        }
+
         // The whole URL first, for a route whose query matters; then its path.
         var path = relativeUrl.Split('?')[0];
         return _routes.TryGetValue(relativeUrl, out var answer) || _routes.TryGetValue(path, out answer)

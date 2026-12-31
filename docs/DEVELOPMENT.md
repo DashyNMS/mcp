@@ -972,7 +972,9 @@ asked; if none can, the rest of that OS isn't read or counted, so `Missing` is t
 An OS without readings is asked again after an hour.
 A device whose OS neither its probe nor its type gives away is missed, as it is in the apps.
 Readings are kept for five minutes, so pages agree and a read that ran out of
-`AgentOptions.SensorSweepBudget` carries on. Without a budget it reads every device, so a host needs
+`AgentOptions.SensorSweepBudget` carries on. Known wireless devices are read before any probe, and
+ones that were cut off wait next time until both are done. No device gets more than a quarter of the budget, so a few that hang
+can't starve the rest. Without a budget it reads every device, so a host needs
 its own deadline. `Missing` counts devices that were refused, failed or weren't reached; a host must
 show it. It's an error, not an empty answer, when nothing could be read. A device that's down has no
 numbers, and isn't in the totals for access points and clients, unlike in the apps.
@@ -985,7 +987,8 @@ decides when a poller is silent, against the real clock. LibreNMS records a poll
 answers, so every device that's down looks overdue: those are `device_down` and never count against a
 poller. `KeepingUp` is false when a device that's up is overdue, a poller is overloaded, a group with
 devices has no reporting poller, or every poller is silent. It's null when nothing is known to be wrong
-but something couldn't be read. Plain pollers and queue workers don't say which groups they serve, so
+but something couldn't be read. An overdue device whose own status isn't known is `status_unknown`, never
+assumed up. Without the full log, known overdue devices are still listed but the totals are null. Plain pollers and queue workers don't say which groups they serve, so
 with any of those no group is called unserved.
 
 ### Firmware vulnerabilities for hosts

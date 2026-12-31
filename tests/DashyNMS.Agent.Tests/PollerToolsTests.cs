@@ -150,20 +150,58 @@ public sealed class PollerToolsTests
         Assert.StartsWith("Whether polling is keeping up isn't certain", Text(root, "summary"), StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("pollers/log")]
-    [InlineData("pollers/log?unpolled=1")]
-    public async Task Half_of_the_device_polls_isnt_passed_off_as_on_time(string refused)
+    [Fact]
+    public async Task Without_the_overdue_list_nothing_is_passed_off_as_on_time()
     {
-        _nms.Transport.On("pollers", Cluster(Node(1, "poller-a", "0,2,3", 1, 100))).Fails(refused, HttpStatusCode.Forbidden);
+        _nms.Transport.On("pollers", Cluster(Node(1, "poller-a", "0,2,3", 1, 100))).Fails("pollers/log?unpolled=1", HttpStatusCode.Forbidden);
 
-        // Without a query the fake would answer both, so the other is there in its own right.
         var data = (await Read()).GetProperty("data");
 
         Assert.False(data.TryGetProperty("overdue_devices", out _));
         Assert.False(data.GetProperty("totals").TryGetProperty("devices", out _));
         Assert.False(data.TryGetProperty("keeping_up", out _));
         Assert.Single(List(data, "pollers"));
+    }
+
+    [Fact]
+    public async Task Without_the_full_log_the_known_overdue_devices_still_count()
+    {
+        _nms.Transport.On("pollers", Cluster(Node(1, "poller-a", "0,2,3", 1, 100))).Fails("pollers/log", HttpStatusCode.Forbidden);
+
+        var root = await Read();
+
+        var data = root.GetProperty("data");
+        Assert.False(data.GetProperty("keeping_up").GetBoolean());
+        Assert.Equal(new[] { "overdue", "device_down" }, List(data, "overdue_devices").Select(d => Text(d, "condition")));
+        Assert.False(data.GetProperty("totals").TryGetProperty("devices", out _));
+        Assert.Contains("1 device overdue a poll.", Text(root, "summary"), StringComparison.Ordinal);
+        Assert.All(List(data, "poller_groups"), g => Assert.False(g.TryGetProperty("never_polled", out _)));
+    }
+
+    [Fact]
+    public async Task A_refused_device_list_leaves_the_pollers_and_assumes_no_device_is_up()
+    {
+        _nms.Transport.On("pollers", Cluster(Node(1, "poller-a", "0,2,3", 1, 100))).Fails("devices", HttpStatusCode.Forbidden);
+
+        var root = await Read();
+
+        var data = root.GetProperty("data");
+        Assert.Single(List(data, "pollers"));
+        Assert.Equal(("device list", "denied"), (Text(Assert.Single(List(data, "unavailable")), "source"), Text(List(data, "unavailable")[0], "reason")));
+        Assert.Equal(new[] { "status_unknown", "status_unknown", "never_polled" }, List(data, "overdue_devices").Select(d => Text(d, "condition")));
+        Assert.False(data.TryGetProperty("keeping_up", out _));
+        Assert.Contains("2 overdue that may be down", Text(root, "summary"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Nothing_readable_is_an_error()
+    {
+        foreach (var path in new[] { "devices", "pollers", "poller_group", "pollers/log", "pollers/log?unpolled=1" })
+        {
+            _nms.Transport.Fails(path, HttpStatusCode.Forbidden);
+        }
+
+        Assert.False((await Read()).TryGetProperty("data", out _));
     }
 
     [Fact]

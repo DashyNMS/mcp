@@ -527,7 +527,7 @@ public static class ToolText
         public const string Title = "Wireless overview";
         public const string Description =
             "Wireless across the whole network, for questions like \"how many clients are on the Wi-Fi?\", \"is an access point down?\" or \"which radio link has the worst signal?\". " +
-            "One row for each controller, access point or radio link: its access points, clients, weakest received signal, errors, and the readings outside their LibreNMS limits. " +
+            "One row for each controller, access point or radio link: its access points, clients, weakest received signal, errors, and the first ten readings outside their LibreNMS limits. " +
             "Problems come first, then the weakest signal or the most errors. Each row's condition is device_down (no numbers, as they would be old), critical or warning (outside a limit), " +
             "ok, or no_reading. Few networks set limits, so ok doesn't mean a signal is good: judge the numbers. " +
             "A controller and its access points can each count the same clients, so the total can be higher than the number of people. " +
@@ -558,7 +558,7 @@ public static class ToolText
             "keeping_up is the short answer, and is left out when something that couldn't be read leaves it uncertain. " +
             "pollers: not_reporting (silent for over 1.2 polling intervals), overloaded (polling needs the whole interval or more) or ok, with devices, pending devices and load. " +
             "poller_groups: not_served (no reporting poller serves it), behind (it has overdue devices) or ok. " +
-            "overdue_devices: overdue, never_polled, or device_down (LibreNMS can't reach the device, so that isn't the poller's fault). " +
+            "overdue_devices: overdue, never_polled, status_unknown (overdue, but whether it's up couldn't be read), or device_down (LibreNMS can't reach the device, so that isn't the poller's fault). " +
             "A LibreNMS that polls from cron doesn't report groups, pending devices or load. Totals cover every page. Disabled and ignored devices are left out, " +
             "and what couldn't be read is under unavailable: never take that as none. Needs LibreNMS 26.4 or later.";
 
