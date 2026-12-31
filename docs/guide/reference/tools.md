@@ -11,9 +11,13 @@ The assistant chooses these itself. You need their names to [turn one off](../ho
 | `network_events` | What happened across the network, and when |
 | `health_overview` | Sensors near or past their limits, worst first |
 | `routing_overview` | Every BGP session with problems first, OSPF neighbours that aren't full, and VRFs |
+| `wireless_overview` | Access points, clients and signal on every wireless device, problems first, then the worst signal or most errors |
+| `poller_status` | Whether LibreNMS's pollers are keeping up, for each poller and poller group, and which devices are overdue a poll |
 | `firmware_vulnerabilities` | Which devices run firmware with published vulnerabilities, and which to look at first |
 | `top_interfaces`, `top_errors`, `top_devices` | What's busiest or failing |
 | `list_groups_and_locations` | Device groups and locations, with how many devices are down |
+
+`poller_status` needs LibreNMS 26.4 or later.
 
 `firmware_vulnerabilities` reads the results of [vulnerability checks](../how-to/check-firmware.md), which are off until you turn them on.
 

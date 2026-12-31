@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using DashyNMS.Agent.Devices;
 using DashyNMS.Agent.Redaction;
+using DashyNMS.Agent.Wireless;
 using DesktopNMS.Core.Api;
 using DesktopNMS.Core.Json;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -94,6 +95,8 @@ internal sealed class FakeLibreNms
         Client.Locations.Returns(apis.Locations);
         Client.System.Returns(apis.System);
         Client.Graphs.Returns(apis.Graphs);
+        Client.Pollers.Returns(apis.Pollers);
+        Client.PollerGroups.Returns(apis.PollerGroups);
 
         Time = new FakeTimeProvider(Now);
         Directory = new DeviceDirectory(Client, Time);
@@ -103,6 +106,7 @@ internal sealed class FakeLibreNms
         Scope = new DeviceScope(Client, Directory, Time);
         Fleet = new FleetCache(Client, Time);
         Sensors = new SensorSource(Fleet.GetSensorsAsync, Transport, Time);
+        Wireless = new WirelessSource(Client, Options, Time);
     }
 
     public FakeTransport Transport { get; }
@@ -126,6 +130,8 @@ internal sealed class FakeLibreNms
     public FleetCache Fleet { get; }
 
     public SensorSource Sensors { get; }
+
+    public WirelessSource Wireless { get; }
 
     public static JsonElement Parse(string json) => JsonDocument.Parse(json).RootElement;
 

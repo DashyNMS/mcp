@@ -43,6 +43,7 @@ public sealed class AgentOptions
     /// How long one network sensor question may spend reading devices one by one
     /// when LibreNMS refuses the token its network-wide list (#71). Null refuses
     /// a scope too big to read that way in full, as it does for every host but MCP.
+    /// Wireless readings are only ever listed by device, so it limits those too; null reads them all.
     /// </summary>
     public TimeSpan? SensorSweepBudget { get; init; }
 

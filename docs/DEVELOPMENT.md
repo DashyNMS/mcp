@@ -962,6 +962,32 @@ read leaves its list and totals null and is named in `Unavailable`; a host must 
 rather than an empty list. An answer over the size limit is re-cut as shorter pages from what
 was already read.
 
+### Wireless for hosts
+
+`WirelessOverview` owns `wireless_overview` (#44), over one `WirelessSource` for each connection.
+LibreNMS only lists wireless readings by device, so the source chooses devices with Core's
+`WirelessFleet`, as the apps do: one of each OS, then every device of the OSes that answered with
+readings, and any LibreNMS types as wireless. When a probe can't be read, up to two more of its OS are
+asked; if none can, the rest of that OS isn't read or counted, so `Missing` is the least there may be.
+An OS without readings is asked again after an hour.
+A device whose OS neither its probe nor its type gives away is missed, as it is in the apps.
+Readings are kept for five minutes, so pages agree and a read that ran out of
+`AgentOptions.SensorSweepBudget` carries on. Without a budget it reads every device, so a host needs
+its own deadline. `Missing` counts devices that were refused, failed or weren't reached; a host must
+show it. It's an error, not an empty answer, when nothing could be read. A device that's down has no
+numbers, and isn't in the totals for access points and clients, unlike in the apps.
+
+### Poller status for hosts
+
+`PollerStatus` owns `poller_status` (#44). It reads the pollers, poller groups, every device's last
+poll and the overdue ones in one request each, plus the device list. Core's `Poller.IsReporting`
+decides when a poller is silent, against the real clock. LibreNMS records a poll only when the device
+answers, so every device that's down looks overdue: those are `device_down` and never count against a
+poller. `KeepingUp` is false when a device that's up is overdue, a poller is overloaded, a group with
+devices has no reporting poller, or every poller is silent. It's null when nothing is known to be wrong
+but something couldn't be read. Plain pollers and queue workers don't say which groups they serve, so
+with any of those no group is called unserved.
+
 ### Firmware vulnerabilities for hosts
 
 `FirmwareVulnerabilities` owns `firmware_vulnerabilities` (#220): scope, coverage,

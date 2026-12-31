@@ -12,9 +12,6 @@ namespace DashyNMS.Agent.Tools;
 [McpServerToolType]
 public sealed class RoutingTools(ILibreNmsClient client, FleetCache fleet, DeviceDirectory directory, ToolRunner runner)
 {
-    /// <summary>Room for what the runner adds after this tool returns, such as how long a call queued.</summary>
-    private const int EnvelopeBytes = 256;
-
     [McpServerTool(Name = ToolText.RoutingOverview.Name, Title = ToolText.RoutingOverview.Title, ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description(ToolText.RoutingOverview.Description)]
     public Task<string> RoutingOverview(
@@ -25,20 +22,7 @@ public sealed class RoutingTools(ILibreNmsClient client, FleetCache fleet, Devic
         => runner.RunAsync(ToolText.RoutingOverview.Name, ct => OverviewAsync(new(only_problems, offset, limit), ct), cancellationToken);
 
     private async Task<JsonObject> OverviewAsync(RoutingOverviewRequest request, CancellationToken cancellationToken)
-    {
-        var result = await new RoutingOverview(client, fleet, directory, runner.Redactor).ReadAsync(request, cancellationToken).ConfigureAwait(false);
-        while (true)
-        {
-            var output = ToolResult.Ok(result.Summary, result.Data);
-
-            // Shorter pages that say where the next ones start, rather than rows the runner's cap cuts and no page returns to.
-            if (ToolResult.Fits(output, runner.Options.MaxResultBytes - EnvelopeBytes))
-            {
-                return output;
-            }
-
-            result = result.Shorter()
-                ?? throw new ToolException("One row of each list is too long for this server's size limit. Whoever runs it can raise MCP_MAX_RESULT_BYTES.");
-        }
-    }
+        => PagedOutput.Fit(
+            await new RoutingOverview(client, fleet, directory, runner.Redactor).ReadAsync(request, cancellationToken).ConfigureAwait(false),
+            r => ToolResult.Ok(r.Summary, r.Data), r => r.Shorter(), runner.Options);
 }

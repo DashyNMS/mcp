@@ -16,6 +16,10 @@ The assistant sees exactly what that user can see. Give it access to all devices
 
 LibreNMS gives its network-wide sensor list only to users with the **global read** role or, where roles can be customised, the `sensor.view` permission. Without it, a question across the whole network is answered device by device and says how many devices it covers.
 
+## See the pollers
+
+LibreNMS has separate permissions for viewing pollers, viewing poller groups and viewing every device. `poller_status` answers with what the user may see and names the rest as missing.
+
 ## Unimus and Graylog
 
 Use a read-only account or token in each. See [Add Unimus and Graylog](../how-to/add-unimus-and-graylog.md).
