@@ -3,6 +3,7 @@ using DashyNMS.Agent.Help;
 using DashyNMS.Agent.Redaction;
 using DashyNMS.Agent.Requests;
 using DashyNMS.Agent.Vulnerabilities;
+using DashyNMS.Agent.Wireless;
 using DesktopNMS.Core.Api;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -62,6 +63,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<DeviceTimeline>();
         services.AddSingleton<DeviceScope>();
         services.AddSingleton<FleetCache>();
+        services.AddSingleton<WirelessSource>();
         services.AddSingleton(sp => new SensorSource(
             sp.GetRequiredService<FleetCache>().GetSensorsAsync,
             sp.GetRequiredService<ILibreNmsTransport>(),

@@ -11,6 +11,8 @@ Ask in your own words. The assistant picks the tools. Name the device, site, por
 | Where something is plugged in | "Which port is 192.0.2.117 on?" |
 | What's busy or failing | "Which ports are counting the most errors?" |
 | What's running hot | "Are any sensors near their limits at the north site?" |
+| How the Wi-Fi is doing | "How many wireless clients are there, and which link has the worst signal?" |
+| Whether graphs are up to date | "Is LibreNMS keeping up with polling?" |
 | Whether an optic is failing | "Which optics are closest to their limits?" or "Show me core-sw1's transceivers." |
 | Whether a port drops packets | "Is port 1/1/49 on core-sw1 discarding anything?" |
 | A trend | "Show me core-sw1's traffic for the last week." |
@@ -24,6 +26,7 @@ You can name a device by hostname, display name, address or LibreNMS ID. If more
 
 - **Part is missing.** When something couldn't be read, or a window was too busy to read in full, the result says which part. Ask about a shorter time, one device or one kind of event.
 - **A sensor answer covers only some devices.** Without [global read](../reference/permissions.md#see-every-sensor), devices are read one by one for about 20 seconds. Ask again within a few minutes to carry on.
+- **A wireless answer says devices weren't read.** LibreNMS lists wireless readings one device at a time, so a large network can take more than one question. Ask again within a few minutes to carry on.
 - **It's marked stale.** LibreNMS couldn't be reached, so this is the last good answer, with its time. See [old answers](control-access.md#decide-what-happens-when-librenms-cant-be-reached).
 - **A value is unknown.** An optic with no reading, a discard count that was reset or a port without PoE history isn't zero. LibreNMS has nothing to report for it.
 - **Nothing was found.** Check with the same account in LibreNMS. The assistant sees only what that account can see.

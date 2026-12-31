@@ -8,12 +8,14 @@ using DashyNMS.Agent.Graylog;
 using DashyNMS.Agent.Health;
 using DashyNMS.Agent.Help;
 using DashyNMS.Agent.Overview;
+using DashyNMS.Agent.Pollers;
 using DashyNMS.Agent.Ports;
 using DashyNMS.Agent.Rankings;
 using DashyNMS.Agent.Routing;
 using DashyNMS.Agent.Summaries;
 using DashyNMS.Agent.Unimus;
 using DashyNMS.Agent.Vulnerabilities;
+using DashyNMS.Agent.Wireless;
 
 namespace DashyNMS.Agent.Outputs;
 
@@ -49,6 +51,7 @@ internal static class ToolOutputs
         [ToolText.ListGroupsAndLocations.Name] = [typeof(GroupsAndLocationsData)],
         [ToolText.NetworkEvents.Name] = [typeof(NetworkEventsData)],
         [ToolText.NetworkOverview.Name] = [typeof(NetworkOverviewData)],
+        [ToolText.PollerStatus.Name] = [typeof(PollerStatusData)],
         [ToolText.PortStatus.Name] = [typeof(PortStatusData)],
         [ToolText.RecentConfigChanges.Name] = [typeof(RecentConfigChangesData)],
         [ToolText.RoutingOverview.Name] = [typeof(RoutingOverviewData)],
@@ -58,6 +61,7 @@ internal static class ToolOutputs
         [ToolText.TopInterfaces.Name] = [typeof(TopPortsData)],
         [ToolText.TraceEndpoint.Name] = [typeof(TraceEndpointData)],
         [ToolText.WhatChanged.Name] = [typeof(WhatChangedData)],
+        [ToolText.WirelessOverview.Name] = [typeof(WirelessOverviewData)],
     };
 }
 

@@ -200,6 +200,19 @@ public static class ToolCatalogue
                 new("limit", ToolParameterType.Integer, ToolText.RoutingOverview.Args.Limit) { Default = 25, Minimum = 1, Maximum = 100 },
             ],
             [ToolText.DeviceDetails.Name, ToolText.DeviceEvents.Name]),
+        new(ToolText.WirelessOverview.Name, ToolText.WirelessOverview.Title, ToolText.WirelessOverview.Description,
+            [
+                new("by", ToolParameterType.String, ToolText.WirelessOverview.Args.By) { AllowedValues = ["signal", "errors"] },
+                new("offset", ToolParameterType.Integer, ToolText.WirelessOverview.Args.Offset) { Default = 0, Minimum = 0 },
+                new("limit", ToolParameterType.Integer, ToolText.WirelessOverview.Args.Limit) { Default = 25, Minimum = 1, Maximum = 100 },
+            ],
+            [ToolText.DeviceDetails.Name]),
+        new(ToolText.PollerStatus.Name, ToolText.PollerStatus.Title, ToolText.PollerStatus.Description,
+            [
+                new("offset", ToolParameterType.Integer, ToolText.PollerStatus.Args.Offset) { Default = 0, Minimum = 0 },
+                new("limit", ToolParameterType.Integer, ToolText.PollerStatus.Args.Limit) { Default = 25, Minimum = 1, Maximum = 100 },
+            ],
+            []),
         new(ToolText.FirmwareVulnerabilities.Name, ToolText.FirmwareVulnerabilities.Title, ToolText.FirmwareVulnerabilities.Description,
             [
                 new("device", ToolParameterType.String, ToolText.FirmwareVulnerabilities.Args.Device),
