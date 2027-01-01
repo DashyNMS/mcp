@@ -3,6 +3,7 @@ using DashyNMS.Agent.Redaction;
 using DashyNMS.Agent.Requests;
 using DesktopNMS.Core.Api;
 using Microsoft.Extensions.Logging;
+using ModelContextProtocol.Protocol;
 
 namespace DashyNMS.Agent;
 
@@ -46,6 +47,11 @@ public sealed class ToolRunner(Redactor redactor, AgentOptions options, ILogger<
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (InputRequiredException)
+        {
+            // Not a failure: the tool is asking the person something, and the SDK takes it from here.
             throw;
         }
         catch (ToolException expected)

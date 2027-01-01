@@ -33,6 +33,7 @@ internal static class ToolOutputs
 
     private static readonly Dictionary<string, Type[]> Types = new(StringComparer.Ordinal)
     {
+        [ToolText.AcknowledgeAlert.Name] = [typeof(AcknowledgeAlertData)],
         [ToolText.ActiveAlerts.Name] = [typeof(ActiveAlertsData), typeof(RaisedAlertsData)],
         [ToolText.AlertDetails.Name] = [typeof(AlertDetailsData)],
         [ToolText.AlertRules.Name] = [typeof(ListedRulesData)],
@@ -113,3 +114,14 @@ internal sealed record ListedRule(int RuleId, string Name, string Severity, bool
     string? Notes, string? Procedure);
 
 internal sealed record ListedRulesData(IReadOnlyList<ListedRule> Rules, PageInfo Page, IReadOnlyList<Unavailable>? Unavailable);
+
+internal sealed record AcknowledgeFault(int FaultId, string? Entity);
+
+/// <param name="Outcome">acknowledged, partly_acknowledged, already_acknowledged, cleared, not_approved or needs_a_person.</param>
+/// <param name="ToAcknowledge">How many faults the person was, or would be, asked about.</param>
+/// <param name="AlreadyAcknowledged">How many more it covers that are acknowledged already.</param>
+/// <param name="OtherFaults">How many open ones of the same rule on the device it leaves alone.</param>
+/// <param name="Acknowledged">Read back from LibreNMS afterwards, as the next two are; null when nothing was sent.</param>
+internal sealed record AcknowledgeAlertData(string Outcome, int AlertId, int DeviceId, string? Hostname, string? Rule, string Severity, string Covers,
+    int ToAcknowledge, int AlreadyAcknowledged, int OtherFaults, IReadOnlyList<AcknowledgeFault> Faults, int FaultsOmitted, string? Note,
+    int? Acknowledged = null, int? NotAcknowledged = null, int? NoLongerOpen = null);

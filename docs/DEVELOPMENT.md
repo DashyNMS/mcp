@@ -46,9 +46,9 @@ Don't use `dotnet run` in a client's configuration. It can write build output to
 
 Every tool call goes through, in this order:
 
-1. **`ToolCallAudit`**, outermost, so it records exactly one entry however the call ends, including calls no tool runs for. A message filter outside the request filter catches calls the SDK can't read. What the SDK or the HTTP transport refuses before dispatch, such as an unsupported protocol version, isn't a call and has no entry. Its sinks must not throw or block: stderr and GELF each have a bounded queue.
+1. **`ToolCallAudit`**, outermost, so it records exactly one entry however the call ends, including calls no tool runs for. A message filter outside the request filter catches calls the SDK can't read. What the SDK or the HTTP transport refuses before dispatch, such as an unsupported protocol version, isn't a call and has no entry. A call that asks for approval is recorded as `awaiting_approval`, and the answer to it is a call of its own. Its sinks must not throw or block: stderr and GELF each have a bounded queue.
 2. **Structured content**: the result's JSON is sent as `structuredContent` too, inside the audit and outside everything that can answer for a tool.
-3. **The rate limit**, when `MCP_RATE_LIMIT_PER_MINUTE` is set, counted per `ToolCallFilters.ClientOf`: the token's label, or `stdio`.
+3. **The rate limit**, when `MCP_RATE_LIMIT_PER_MINUTE` is set, counted per `ToolCallFilters.ClientOf`: the token's label, or `stdio`. The answer to a question this server asked isn't counted again.
 4. **`LastKnownGoodFilter`**, unless `MCP_LAST_KNOWN_GOOD` is off: it keeps a complete answer, and gives it back, marked stale, when LibreNMS can't be reached. `ToolRunner` tells it how the call went through `ToolCallReport`. An operation that gives a partial answer must record that: `Sources.TryAsync` and `HostBoundary` do so through `SourceOutcomes`, and anything else that leaves part of an answer out calls it itself.
 5. **The tool**, if `ToolPolicy` registered it. A tool that's off is never registered, so there's no check at invocation to forget.
 6. **`ToolRunner`**, which redacts and caps the result, and adds `throttling` when the call's requests queued for a second or more.
@@ -76,12 +76,25 @@ DashyNMS Desktop adds the bundled server to other agents with one setting, `DASH
 
 - **Protocol:** UTF-8 JSON, one object a line. The server sends `{"protocol":1}`. The app answers `{"protocol":1,"settings":{…}}`, with the environment variables' names as keys and text values, or `{"protocol":1,"refused":"signed-out"}` (also `off` and `settings`). The connection stays open. The app sends another line when anything changes, and closing it withdraws the settings.
 - **Who's at the other end:** both ends open the pipe with `PipeOptions.CurrentUserOnly`, which checks the owner before anything is read. It doesn't tell one program of the same user from another.
-- **Sessions outlive servers:** each change gets a new in-memory server. `HandoffSession` repeats the handshake for it and asks it whatever is unanswered. That's safe only while every tool is read-only: a write tool would need to be left out.
+- **Sessions outlive servers:** each change gets a new in-memory server. `HandoffSession` repeats the handshake for it and asks it whatever is unanswered. That's safe only for tools that read, as an unanswered call could be a change already made. So `HandoffServer` ignores `MCP_ENABLE_WRITES` and `LIBRENMS_WRITE_TOKEN`, whatever the app sends.
 - **Failing closed:** with no settings, every tool is listed and answers with the reason, except `dashynms_help`. Reasons are fixed text and never quote the app.
 
 ### Building without HTTP
 
 `-p:McpHttpTransport=false` leaves out `Http/`, `ModelContextProtocol.AspNetCore` and ASP.NET Core's shared framework. DashyNMS desktop bundles the server that way: it only uses stdio, the installers stay smaller, and what it ships can't open a port. CI's `stdio-only` job publishes it as desktop does. `MCP_TRANSPORT=http` stops such a build at startup.
+
+### Changes a person approves
+
+`acknowledge_alert` is the only tool that writes. It's registered only with `MCP_ENABLE_WRITES=ack`, and no path reaches a write without a person's yes to a question this server asked:
+
+1. `AlertAcknowledger.ProposeAsync` reads the alert with the ordinary token and works out what LibreNMS would acknowledge, from Core's `AlertActions`.
+2. `AcknowledgeTools` keeps that in `PendingApprovals` and throws `InputRequiredException` with the question and a random reference. A client on the 2026-07-28 protocol sends the call again with the answer. For an older one the SDK sends `elicitation/create` and runs the call again itself, so there's one path for every client and transport.
+3. The answer must carry the reference, come from the same token label and have the same arguments. The reference works once, for at most ten minutes: with 200 waiting for one token label, its next question drops its oldest. Only an accepted form with `approve` true counts: the box is there because a client may accept an empty form without showing it. The client's own word is all there is, so one that answers for its user can't be told apart from a person.
+4. `ApprovedAlertsApi` lets Core write only to the faults that were approved. It uses `AcknowledgeClient`, the one holder of the write token, which shares the request limit. The faults are read again just before the write, and nothing is sent if one has joined. LibreNMS has no conditional write, so one that joins between that read and the write, or before Core's single repeat after a dropped connection, can still be covered. After the approval nothing is cancelled, and the result is what was read back.
+
+A client that can't ask gets the proposal and nothing happens. Never add an argument that confirms: a model could set it. The pending approvals are in memory, so with several copies of the server behind one address an answer that reaches another copy is refused, and the tool has to be called afresh to ask again.
+
+Another write tool needs its own value of `MCP_ENABLE_WRITES`, its own question and the same tests as `AcknowledgeTests`.
 
 ### Audit entries
 
@@ -192,7 +205,7 @@ Do it for both when a release is prepared, with the commits being released, afte
 
 ## Rules for tools
 
-- Every tool is read-only, and its MCP annotations say so. A test fails if one isn't.
+- Every tool is read-only, and its MCP annotations say so, except `acknowledge_alert`. A test fails if another isn't. See [Changes a person approves](#changes-a-person-approves).
 - Every string a tool returns goes through the redactor. Add a failing test to `RedactorTests` before fixing a gap.
 - A tool's `data` is a record listed in `ToolOutputs`, which its output schema is generated from (`ToolOutputSchema`). Every tool test holds its result to that schema through `OutputContract`, undeclared properties included. A client may refuse a whole result over one property, so a schema requires only what can't be missing and sets no formats.
 - Summaries and error messages are our own sentences. Device text goes only under `data` or `details`.
@@ -359,7 +372,8 @@ integer, boolean or string list), whether it's required, its default, its docume
 range, and its description, plus the other tools each description names (`NamedTools`).
 
 A host that describes tools to a model without MCP reads the catalogue and never rewords it. It
-may leave out a tool or parameter it doesn't support yet. Text written for one host, such as a
+may leave out a tool or parameter it doesn't support yet, and must leave out one whose `ReadOnly` is
+false unless it asks a person before each use. Text written for one host, such as a
 shorter description for a phone, doesn't go in the catalogue.
 
 `Fixtures/tools-list.json` in `DashyNMS.Mcp.Tests` records each tool's raw `tools/list` JSON, and

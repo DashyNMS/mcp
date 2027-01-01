@@ -8,6 +8,7 @@ Every setting is an environment variable; the server reads no command-line optio
 | --- | --- | --- |
 | `LIBRENMS_URL` | required | Your LibreNMS address |
 | `LIBRENMS_TOKEN` | required | A read-only user's API token |
+| `LIBRENMS_WRITE_TOKEN` | | The token of a different user, who may [acknowledge alerts](../how-to/acknowledge-alerts.md). Needed with `MCP_ENABLE_WRITES`. |
 | `LIBRENMS_BACKUP_URL` | | Another address for the same server |
 | `LIBRENMS_TRUSTED_CERTS` | | Certificate fingerprints to trust, comma-separated |
 | `LIBRENMS_TIMEOUT` | `30` | Seconds to wait for a request, at least 5 |
@@ -43,6 +44,7 @@ Every setting is an environment variable; the server reads no command-line optio
 | Setting | Default | What it's for |
 | --- | --- | --- |
 | `MCP_TOOLS_ALLOW`, `MCP_TOOLS_DENY` | | [Turn tools off](../how-to/control-access.md#turn-tools-off) |
+| `MCP_ENABLE_WRITES` | `off` | `ack` lets the assistant [acknowledge alerts](../how-to/acknowledge-alerts.md) that a person approves |
 | `MCP_MAX_CONCURRENT_REQUESTS` | `8` | Requests in progress to each service, 1 to 256 |
 | `MCP_RATE_LIMIT_PER_MINUTE` | `0` | Calls each client may make in a minute (1 to 10000), or `0` for no limit |
 | `MCP_HELP_REFRESH` | `false` | Fetch newer [user guides](privacy.md#user-guides) from GitHub for `dashynms_help` |

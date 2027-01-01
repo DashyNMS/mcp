@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using DashyNMS.Agent;
+using DashyNMS.Agent.Approvals;
 using DashyNMS.Agent.Catalogue;
 using DashyNMS.Agent.Redaction;
 using DashyNMS.Mcp.Auditing;
@@ -25,7 +26,11 @@ public static class ToolCallFilters
         ArgumentNullException.ThrowIfNull(limiter);
         return builder.WithRequestFilters(filters => filters.AddCallToolFilter(next => async (context, cancellationToken) =>
         {
-            if (limiter.TryCall(ClientOf(context.User), out var retryAfter))
+            // The answer to a question was counted when it was asked. Refused here, a person's approval would be lost.
+            // Once, and only for the tool that asked, or it would be a way round the limit.
+            var answers = context.Params is { Name: ToolText.AcknowledgeAlert.Name, RequestState: { } reference }
+                && context.Services?.GetService<PendingApprovals>()?.IsFirstAnswer(reference, context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value) == true;
+            if (answers || limiter.TryCall(ClientOf(context.User), out var retryAfter))
             {
                 return await next(context, cancellationToken).ConfigureAwait(false);
             }

@@ -18,10 +18,11 @@ public sealed class LastKnownGoodFilter(LastKnownGood answers, Redactor redactor
     /// <summary>
     /// Tools whose answers aren't kept. Config and log text is the likeliest to
     /// hold a secret the redactor doesn't know, a graph is an image, and help never needs LibreNMS.
-    /// Vulnerability results belong to whoever ran the checks, who may turn them off or sign out (#220).
+    /// Acknowledging isn't a question. Vulnerability results belong to whoever ran the checks, who may turn them off or sign out (#220).
     /// </summary>
     public static readonly IReadOnlySet<string> NotKept = new HashSet<string>(StringComparer.Ordinal)
     {
+        ToolText.AcknowledgeAlert.Name,
         ToolText.ConfigBackup.Name,
         ToolText.ConfigDiff.Name,
         ToolText.RecentConfigChanges.Name,

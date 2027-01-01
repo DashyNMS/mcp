@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using DashyNMS.Agent.Approvals;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -46,6 +47,11 @@ public sealed class ToolCallAudit(IReadOnlyList<IAuditSink> sinks, AuditRedactor
             result = await next(context, cancellationToken).ConfigureAwait(false);
             status = StatusOf(context, result);
             return result;
+        }
+        catch (InputRequiredException)
+        {
+            status = AuditStatus.AwaitingApproval;
+            throw;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -149,7 +155,8 @@ public sealed class ToolCallAudit(IReadOnlyList<IAuditSink> sinks, AuditRedactor
             undeclared,
             status,
             SizeOf(result),
-            duration);
+            duration,
+            context.Items.TryGetValue(ApprovalAnswer.Item, out var approval) ? approval as string : null);
     }
 
     /// <summary>A name the client chose for itself or for a tool: as free as any text it sends.</summary>

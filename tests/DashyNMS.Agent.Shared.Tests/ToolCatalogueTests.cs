@@ -15,11 +15,16 @@ public sealed class ToolCatalogueTests
     [Fact]
     public void It_holds_every_tool_once()
     {
-        string[] expected = ["active_alerts", "alert_details", "alert_rules", "config_backup", "config_diff", "dashynms_help", "device_dependencies", "device_details", "device_events", "device_health", "device_neighbours", "device_sensors", "find_device", "firmware_vulnerabilities", "graph", "health_overview", "list_groups_and_locations", "network_events", "network_overview", "poller_status", "port_status", "recent_config_changes", "routing_overview", "search_logs", "top_devices", "top_errors", "top_interfaces", "trace_endpoint", "what_changed", "wireless_overview"];
+        string[] expected = ["acknowledge_alert", "active_alerts", "alert_details", "alert_rules", "config_backup", "config_diff", "dashynms_help", "device_dependencies", "device_details", "device_events", "device_health", "device_neighbours", "device_sensors", "find_device", "firmware_vulnerabilities", "graph", "health_overview", "list_groups_and_locations", "network_events", "network_overview", "poller_status", "port_status", "recent_config_changes", "routing_overview", "search_logs", "top_devices", "top_errors", "top_interfaces", "trace_endpoint", "what_changed", "wireless_overview"];
 
         Assert.Equal(expected, ToolCatalogue.Names.Order(StringComparer.Ordinal));
         Assert.Equal(ToolCatalogue.Tools.Select(t => t.Name), ToolCatalogue.Names);
     }
+
+    /// <summary>A host that can't ask a person first leaves out exactly the tools this marks.</summary>
+    [Fact]
+    public void Only_acknowledging_changes_anything()
+        => Assert.Equal(["acknowledge_alert"], ToolCatalogue.Tools.Where(t => !t.ReadOnly).Select(t => t.Name));
 
     [Fact]
     public void Tools_are_found_by_their_exact_name()

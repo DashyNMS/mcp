@@ -56,7 +56,7 @@ public sealed class StructuredContentTests
         await server.InitializeAsync(cts.Token);
         var listed = (await server.RequestAsync(2, "tools/list", "{}", cts.Token)).GetProperty("result").GetProperty("tools").EnumerateArray()
             .ToDictionary(t => t.GetProperty("name").GetString()!, t => t.GetProperty("outputSchema"), StringComparer.Ordinal);
-        Assert.Equal(ToolCatalogue.Names.Order(StringComparer.Ordinal), listed.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(CatalogueMatch.ReadOnlyNames.Order(StringComparer.Ordinal), listed.Keys.Order(StringComparer.Ordinal));
 
         var id = 10;
         var answered = new List<string>();

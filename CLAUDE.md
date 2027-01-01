@@ -1,11 +1,11 @@
 # DashyNMS MCP
 
-Read-only MCP server for LibreNMS that uses DashyNMS Core.
+MCP server for LibreNMS that uses DashyNMS Core. It only reads, apart from acknowledging alerts, which is off by default.
 
 - Core is the pinned `DashyNMS.Core` package from [DashyNMS/core](https://github.com/DashyNMS/core). Restoring needs `DASHYNMS_PACKAGES_TOKEN` with `read:packages`; set `DASHYNMS_LOCAL_CORE` to build against a local checkout. Core fixes go to the Core repository.
 - `src/DashyNMS.Agent` is the MCP tool layer and `src/DashyNMS.Mcp` is the console host. Both stay here, so the server runs standalone for any MCP client.
 - `src/DashyNMS.Agent.Shared` supplies typed operations over a host-owned Core client, without a `ModelContextProtocol` reference. Mobile pins this package and never references `DashyNMS.Agent`. A change for another host leaves MCP's output unchanged unless every MCP client wants it.
-- Every tool is read-only. Adding a write tool requires an approval step. Run every returned string through the redactor.
+- Every tool is read-only except `acknowledge_alert`, which is off by default and writes only what a person approved. Before changing it or adding another, read [Changes a person approves](docs/DEVELOPMENT.md#changes-a-person-approves). Run every returned string through the redactor.
 - stdout carries the stdio MCP protocol; log to stderr only. Configuration comes only from environment variables, or from the running DashyNMS app when `DASHYNMS_HANDOFF` is set. Never log or echo a token or password.
 - Use sealed classes and XML doc comments explaining why.
 

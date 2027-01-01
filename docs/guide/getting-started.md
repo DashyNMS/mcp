@@ -2,7 +2,7 @@
 
 ## What it is
 
-DashyNMS MCP sits between an AI assistant and your LibreNMS server. The assistant asks it for facts, such as open alerts or the state of a port, and it looks them up and hands them back. It has no way to change your network.
+DashyNMS MCP sits between an AI assistant and your LibreNMS server. The assistant asks it for facts, such as open alerts or the state of a port, and it looks them up and hands them back. It changes nothing, unless you let it [acknowledge alerts](how-to/acknowledge-alerts.md) that you approve one by one.
 
 You may not need to install anything. DashyNMS on a computer has its own copy; see [Use it inside DashyNMS Desktop](how-to/use-with-desktop.md). Run the server yourself to use Claude Desktop, Claude Code or another assistant, or to share it with a team.
 

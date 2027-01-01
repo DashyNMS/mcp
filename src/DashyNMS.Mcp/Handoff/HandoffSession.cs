@@ -12,7 +12,7 @@ namespace DashyNMS.Mcp.Handoff;
 /// Agents start a stdio server once and few start it again, so ending the
 /// process whenever a setting changed in DashyNMS would leave them without
 /// tools. An unanswered question is asked again of the new server rather than
-/// answered by the old one: every tool only reads, and the old server's answer
+/// answered by the old one: every tool offered here only reads, and the old server's answer
 /// would come from an account that may no longer be allowed it.
 /// </remarks>
 internal sealed class HandoffSession(TextWriter output)

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Reflection;
 using DashyNMS.Agent.Tools;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 namespace DashyNMS.Agent.Tests;
@@ -21,17 +22,17 @@ public sealed class ToolCatalogueTests
     [Fact]
     public void The_tools_are_there()
     {
-        string[] expected = ["active_alerts", "alert_details", "alert_rules", "config_backup", "config_diff", "dashynms_help", "device_dependencies", "device_details", "device_events", "device_health", "device_neighbours", "device_sensors", "find_device", "firmware_vulnerabilities", "graph", "health_overview", "list_groups_and_locations", "network_events", "network_overview", "poller_status", "port_status", "recent_config_changes", "routing_overview", "search_logs", "top_devices", "top_errors", "top_interfaces", "trace_endpoint", "what_changed", "wireless_overview"];
+        string[] expected = ["acknowledge_alert", "active_alerts", "alert_details", "alert_rules", "config_backup", "config_diff", "dashynms_help", "device_dependencies", "device_details", "device_events", "device_health", "device_neighbours", "device_sensors", "find_device", "firmware_vulnerabilities", "graph", "health_overview", "list_groups_and_locations", "network_events", "network_overview", "poller_status", "port_status", "recent_config_changes", "routing_overview", "search_logs", "top_devices", "top_errors", "top_interfaces", "trace_endpoint", "what_changed", "wireless_overview"];
 
         Assert.Equal(expected, Tools().Select(t => t.Tool.Name).Order().ToArray());
     }
 
     [Fact]
-    public void Every_tool_is_read_only()
+    public void Every_tool_is_read_only_but_the_one_that_asks_a_person_first()
     {
         Assert.All(Tools(), t =>
         {
-            Assert.True(t.Tool.ReadOnly, t.Tool.Name);
+            Assert.Equal(t.Tool.Name != "acknowledge_alert", t.Tool.ReadOnly);
             Assert.False(t.Tool.Destructive, t.Tool.Name);
         });
     }
@@ -42,7 +43,7 @@ public sealed class ToolCatalogueTests
         Assert.All(Tools(), t =>
         {
             Assert.False(string.IsNullOrWhiteSpace(t.Method.GetCustomAttribute<DescriptionAttribute>()?.Description), t.Tool.Name);
-            foreach (var parameter in t.Method.GetParameters().Where(p => p.ParameterType != typeof(CancellationToken)))
+            foreach (var parameter in t.Method.GetParameters().Where(p => p.ParameterType != typeof(CancellationToken) && p.ParameterType != typeof(RequestContext<CallToolRequestParams>)))
             {
                 Assert.False(string.IsNullOrWhiteSpace(parameter.GetCustomAttribute<DescriptionAttribute>()?.Description), $"{t.Tool.Name}.{parameter.Name}");
             }

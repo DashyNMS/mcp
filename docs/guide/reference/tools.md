@@ -44,6 +44,9 @@ The assistant chooses these itself. You need their names to [turn one off](../ho
 | --- | --- |
 | `alert_details` | Why an alert fired, and how often it has |
 | `alert_rules` | What each rule watches for, and which are noisiest |
+| `acknowledge_alert` | Acknowledges an alert, once you approve it |
+
+`acknowledge_alert` is the only tool that changes anything. It's off until you [turn it on](../how-to/acknowledge-alerts.md).
 
 ## Help with DashyNMS
 

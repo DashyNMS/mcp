@@ -172,6 +172,9 @@ internal sealed class HttpMcpServer : IDisposable
 
     /// <summary>The SDK's own client, as an MCP client built on it connects.</summary>
     public Task<McpClient> ConnectAsync(string token, string clientName, string? protocolVersion, CancellationToken cancellationToken)
+        => ConnectAsync(token, new McpClientOptions { ClientInfo = new() { Name = clientName, Version = "1" }, ProtocolVersion = protocolVersion }, cancellationToken);
+
+    public Task<McpClient> ConnectAsync(string token, McpClientOptions options, CancellationToken cancellationToken)
         => McpClient.CreateAsync(
             new HttpClientTransport(new HttpClientTransportOptions
             {
@@ -179,7 +182,7 @@ internal sealed class HttpMcpServer : IDisposable
                 TransportMode = HttpTransportMode.StreamableHttp,
                 AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = "Bearer " + token },
             }),
-            new McpClientOptions { ClientInfo = new() { Name = clientName, Version = "1" }, ProtocolVersion = protocolVersion },
+            options,
             (ILoggerFactory?)null,
             cancellationToken);
 

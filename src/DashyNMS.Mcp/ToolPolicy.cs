@@ -10,7 +10,9 @@ namespace DashyNMS.Mcp;
 /// A tool that's off is never registered, so it isn't listed and a call to it
 /// is a call to a tool that doesn't exist: there's no second check to forget.
 /// A name that isn't a tool stops startup. Skipping it would leave a tool the
-/// operator meant to turn off, spelt wrongly, on.
+/// operator meant to turn off, spelt wrongly, on. A tool that changes something
+/// is off until the operator turns on that kind of change (#52), so an allow
+/// list alone, or none, never offers one.
 /// </remarks>
 public sealed class ToolPolicy
 {
@@ -36,12 +38,19 @@ public sealed class ToolPolicy
     public bool IsOn(string tool) => On.Contains(tool, StringComparer.Ordinal);
 
     /// <summary>Reads both lists (null when unset), adding a line to <paramref name="problems"/> for anything wrong.</summary>
-    public static ToolPolicy Parse(string? allow, string? deny, List<string> problems)
+    /// <param name="acknowledge">Whether the operator turned acknowledging on.</param>
+    public static ToolPolicy Parse(string? allow, string? deny, List<string> problems, bool acknowledge = false)
     {
         ArgumentNullException.ThrowIfNull(problems);
         var allowed = Names(McpOptions.ToolsAllow, allow, problems);
         var denied = Names(McpOptions.ToolsDeny, deny, problems);
-        var on = ToolCatalogue.Names.Where(n => (allowed is null || allowed.Contains(n)) && denied?.Contains(n) != true).ToArray();
+        if (!acknowledge && allowed?.Contains(ToolText.AcknowledgeAlert.Name) == true && denied?.Contains(ToolText.AcknowledgeAlert.Name) != true)
+        {
+            problems.Add($"{McpOptions.ToolsAllow}: {ToolText.AcknowledgeAlert.Name} changes LibreNMS, so it also needs {McpOptions.EnableWritesKey}={McpOptions.WritesAcknowledge}.");
+        }
+
+        var on = ToolCatalogue.Tools.Where(t => t.ReadOnly || (acknowledge && t.Name == ToolText.AcknowledgeAlert.Name)).Select(t => t.Name)
+            .Where(n => (allowed is null || allowed.Contains(n)) && denied?.Contains(n) != true).ToArray();
         if (on.Length == 0 && problems.Count == 0)
         {
             problems.Add($"{McpOptions.ToolsAllow} and {McpOptions.ToolsDeny} leave no tools on.");

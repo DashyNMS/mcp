@@ -43,6 +43,12 @@ Only that certificate is trusted, so add the new one when it's renewed. `UNIMUS_
 2. Ask about a shorter time or one device.
 3. For sensors, see [See every sensor](permissions.md#see-every-sensor).
 
+## It won't acknowledge an alert
+
+- If the assistant has no such tool, [turn it on](../how-to/acknowledge-alerts.md#turn-it-on).
+- If you weren't asked, your assistant's app [can't show the question](../how-to/acknowledge-alerts.md#if-you-arent-asked).
+- If LibreNMS refused, check what the user behind `LIBRENMS_WRITE_TOKEN` [may do](permissions.md#acknowledge-alerts).
+
 ## Times are wrong by whole hours
 
 Set `LIBRENMS_TIMESTAMPS_UTC` to `false` if LibreNMS stores local times. This works with the program, not with Docker, which has no time zone data.

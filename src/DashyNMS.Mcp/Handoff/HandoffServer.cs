@@ -182,7 +182,9 @@ internal static class HandoffServer
         {
             // Only what the app sent. Mixed with the agent's own environment, its
             // configuration could send the app's token to another address.
-            var options = McpOptions.TryLoad(key => settings.GetValueOrDefault(key), out _);
+            // And nothing that changes LibreNMS: a session asks a new server whatever
+            // is unanswered, which could be a call whose change was already made.
+            var options = McpOptions.TryLoad(key => key is McpOptions.EnableWritesKey or McpOptions.LibreNmsWriteToken ? null : settings.GetValueOrDefault(key), out _);
             if (options is { Transport: McpTransport.Stdio, HasConnection: true })
             {
                 options.FromApp = true;
