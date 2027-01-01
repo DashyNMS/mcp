@@ -28,7 +28,10 @@ public sealed class ToolPolicyTests
         Parse("acknowledge_alert", null, out var problems);
         Assert.Contains("MCP_ENABLE_WRITES=ack", Assert.Single(problems), StringComparison.Ordinal);
 
-        problems = [];
+        // Denied as well, it's simply off: deny wins.
+        Assert.Equal(["find_device"], Parse("find_device,acknowledge_alert", Writes, out problems).On);
+        Assert.Empty(problems);
+
         Assert.Equal(ToolCatalogue.Names, ToolPolicy.Parse(null, null, problems, acknowledge: true).On);
         Assert.False(ToolPolicy.Parse(null, Writes, problems, acknowledge: true).IsOn(Writes));
         Assert.False(ToolPolicy.Parse("find_device", null, problems, acknowledge: true).IsOn(Writes));

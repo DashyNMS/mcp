@@ -44,7 +44,7 @@ public sealed class ToolPolicy
         ArgumentNullException.ThrowIfNull(problems);
         var allowed = Names(McpOptions.ToolsAllow, allow, problems);
         var denied = Names(McpOptions.ToolsDeny, deny, problems);
-        if (!acknowledge && allowed?.Contains(ToolText.AcknowledgeAlert.Name) == true)
+        if (!acknowledge && allowed?.Contains(ToolText.AcknowledgeAlert.Name) == true && denied?.Contains(ToolText.AcknowledgeAlert.Name) != true)
         {
             problems.Add($"{McpOptions.ToolsAllow}: {ToolText.AcknowledgeAlert.Name} changes LibreNMS, so it also needs {McpOptions.EnableWritesKey}={McpOptions.WritesAcknowledge}.");
         }

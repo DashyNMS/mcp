@@ -18,10 +18,12 @@ public sealed class PendingApprovalsTests
         Assert.False(pending.IsFirstAnswer(old, "alice"));
         Assert.Null(pending.Take<string>(old, "alice"));
 
+        var another = pending.Add("bob", "d");
         var first = pending.Add(null, "b");
         time.Advance(TimeSpan.FromSeconds(1));
         var rest = Enumerable.Range(0, 200).Select(_ => pending.Add(null, "c")).ToList();
         Assert.Null(pending.Take<string>(first, null));
+        Assert.Equal("d", pending.Take<string>(another, "bob"));
         Assert.All(rest, r => Assert.Equal("c", pending.Take<string>(r, null)));
         Assert.All(rest, r => Assert.Null(pending.Take<string>(r, null)));
     }

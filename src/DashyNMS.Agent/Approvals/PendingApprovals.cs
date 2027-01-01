@@ -18,7 +18,7 @@ public sealed class PendingApprovals(TimeProvider time)
     /// <summary>Long enough to read the question and look at the alert, short enough that it's still the same alert.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
 
-    /// <summary>Questions nobody answers mustn't add up. Past this the oldest is forgotten.</summary>
+    /// <summary>Questions nobody answers mustn't add up. Past this a client's own oldest is forgotten, never another's.</summary>
     internal const int MaxPending = 200;
 
     private readonly Lock _sync = new();
@@ -38,9 +38,10 @@ public sealed class PendingApprovals(TimeProvider time)
                 Forget(old);
             }
 
-            if (_pending.Count >= MaxPending)
+            var own = _pending.Where(p => string.Equals(p.Value.Client, client, StringComparison.Ordinal)).ToList();
+            if (own.Count >= MaxPending)
             {
-                Forget(_pending.MinBy(p => p.Value.Asked).Key);
+                Forget(own.MinBy(p => p.Value.Asked).Key);
             }
 
             _pending[reference] = (client, proposal, time.GetTimestamp());
