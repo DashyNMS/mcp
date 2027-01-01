@@ -20,7 +20,7 @@ Deny wins over allow. A tool that's off isn't listed and can't be called. A name
 
 Every call leaves one line of JSON on the server's error output: when, which transport, which client, whose token label over HTTP, which tool, the declared arguments and how it went. Secrets are hidden and answers are never recorded. The arguments still name your devices, so treat it as you would any log of your network.
 
-Acknowledging an alert leaves two lines: `awaiting_approval` when the person is asked, then one whose `approval` is `approved` or `refused`. If the client couldn't ask, there's one line, with `not_possible`.
+Acknowledging an alert leaves two lines: `awaiting_approval` when the person is asked, then one whose `approval` is `approved` or `refused`. If the client couldn't ask, there's one line, with `not_possible`. An answer that came too late, was already used or doesn't match the question is an `error` with no `approval`, and nothing is changed.
 
 To send it to Graylog as well, set `AUDIT_GELF_URL` to a GELF input, such as `https://graylog.example.net:12201/gelf` (HTTP defaults to `/gelf`) or `udp://graylog.example.net:12201` (UDP defaults to port 12201).
 
