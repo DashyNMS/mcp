@@ -54,6 +54,7 @@ internal static class ToolOutputs
         [ToolText.NetworkEvents.Name] = [typeof(NetworkEventsData)],
         [ToolText.NetworkOverview.Name] = [typeof(NetworkOverviewData)],
         [ToolText.PollerStatus.Name] = [typeof(PollerStatusData)],
+        [ToolText.PortGroups.Name] = [typeof(PortGroupsData)],
         [ToolText.PortStatus.Name] = [typeof(PortStatusData)],
         [ToolText.RecentConfigChanges.Name] = [typeof(RecentConfigChangesData)],
         [ToolText.RoutingOverview.Name] = [typeof(RoutingOverviewData)],

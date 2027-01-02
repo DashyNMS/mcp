@@ -60,7 +60,7 @@ limits, sanitisation, deadlines and evidence ownership checks.
 
 ## Consumption status
 
-Each verified commit to `main` in DashyNMS/mcp publishes `2.0.0-edge.<build>`
+Each verified commit to `main` in DashyNMS/mcp publishes `27.1.0-edge.<build>`
 to GitHub Packages (`https://nuget.pkg.github.com/DashyNMS/index.json`), with a GitHub
 build provenance attestation and the repository commit in the nuspec. Pull requests
 verify packages without publishing. `2.0.0-dev` identifies local packs and must not
@@ -72,9 +72,9 @@ check it with `gh attestation verify <nupkg> --repo DashyNMS/mcp`, and use a NuG
 lock file so restore fails if the content changes. Map `DashyNMS.*` to the GitHub
 feed and restore with a token that has `packages: read`.
 
-Shared builds against Core `2.0.0-nightly.3` and declares it as its minimum.
+Shared builds against Core `27.1.0-edge.55` and declares it as its minimum.
 Before publication, CI tests the packed binary with that version and with the
-standalone server's Core pin, `2.0.0-nightly.5`. Consumers still verify their own
+standalone server's Core pin, which is the same one. Consumers still verify their own
 restore, Release trimming and runtime behaviour in their CI.
 
 ## Licence

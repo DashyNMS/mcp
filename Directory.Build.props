@@ -17,8 +17,8 @@
     <Copyright>Copyright (c) 2026 Thomas Pickup</Copyright>
     <PackageLicenseExpression Condition="'$(MSBuildProjectName)' != 'DashyNMS.Agent.Shared'">MIT</PackageLicenseExpression>
     <!-- The version being built towards: edge and nightly builds are
-         2.2.0-edge.N and 2.2.0-nightly.N, and a release is 2.2.0. -->
-    <Version>2.2.0</Version>
+         27.1.0-edge.N and 27.1.0-nightly.N, and a release is 27.1.0. -->
+    <Version>27.1.0</Version>
     <NeutralLanguage>en-GB</NeutralLanguage>
     <!--
       DesktopNMS.Core lives in DashyNMS/core and comes in as the DashyNMS.Core
@@ -28,8 +28,8 @@
       keep using their current Core package. Set DASHYNMS_LOCAL_CORE to a
       Core checkout to build against that instead.
     -->
-    <DashyNMSCoreVersion>2.2.0-edge.50</DashyNMSCoreVersion>
-    <DashyNMSSharedCoreVersion>2.2.0-edge.50</DashyNMSSharedCoreVersion>
+    <DashyNMSCoreVersion>27.1.0-edge.55</DashyNMSCoreVersion>
+    <DashyNMSSharedCoreVersion>27.1.0-edge.55</DashyNMSSharedCoreVersion>
   </PropertyGroup>
 
 </Project>

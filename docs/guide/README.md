@@ -8,7 +8,7 @@ DashyNMS MCP lets Claude, or any other assistant that speaks the Model Context P
 
 [Website](https://dashynms.net/mcp/) · [Downloads](https://github.com/DashyNMS/mcp/releases) · [Report a problem](https://github.com/DashyNMS/mcp/issues)
 
-These pages cover DashyNMS MCP 2.0.
+These pages cover DashyNMS MCP 27.1.
 
 ## Start here
 
