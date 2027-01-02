@@ -216,6 +216,13 @@ public static class ToolCatalogue
                 new("limit", ToolParameterType.Integer, ToolText.HealthOverview.Args.Limit) { Default = 50, Minimum = 1, Maximum = 100 },
             ],
             [ToolText.DeviceSensors.Name, ToolText.ListGroupsAndLocations.Name, ToolText.DeviceDetails.Name]),
+        new(ToolText.PortGroups.Name, ToolText.PortGroups.Title, ToolText.PortGroups.Description,
+            [
+                new("group", ToolParameterType.String, ToolText.PortGroups.Args.Group),
+                new("offset", ToolParameterType.Integer, ToolText.PortGroups.Args.Offset) { Default = 0, Minimum = 0 },
+                new("limit", ToolParameterType.Integer, ToolText.PortGroups.Args.Limit) { Default = 25, Minimum = 1, Maximum = 100 },
+            ],
+            [ToolText.ListGroupsAndLocations.Name, ToolText.PortStatus.Name]),
         new(ToolText.RoutingOverview.Name, ToolText.RoutingOverview.Title, ToolText.RoutingOverview.Description,
             [
                 new("only_problems", ToolParameterType.Boolean, ToolText.RoutingOverview.Args.OnlyProblems) { Default = false },

@@ -13,6 +13,7 @@ Ask in your own words. The assistant picks the tools. Name the device, site, por
 | Where a fault really is | "Is branch-sw1 down, or just behind something that is?" |
 | What's busy or failing | "Which ports are counting the most errors?" |
 | What's running hot | "Are any sensors near their limits at the north site?" |
+| A group of ports | "How much traffic is on our uplinks, and is one down?" |
 | How the Wi-Fi is doing | "How many wireless clients are there, and which link has the worst signal?" |
 | Whether graphs are up to date | "Is LibreNMS keeping up with polling?" |
 | Whether an optic is failing | "Which optics are closest to their limits?" or "Show me core-sw1's transceivers." |

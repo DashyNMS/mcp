@@ -1,0 +1,13 @@
+{
+  "package": "dashynms.core/27.1.0-edge.55",
+  "packageSha256": "c5eaede22cbccd1a651410a857b8ff8488886709d10570bd469064dddbe858f9",
+  "upstreamRepository": "https://github.com/DashyNMS/core",
+  "upstreamRevision": "90d1cfb8a42edbcb3d80453cc44da7a271ed0689",
+  "files": {
+    "LICENSE": {
+      "url": "https://raw.githubusercontent.com/DashyNMS/core/90d1cfb8a42edbcb3d80453cc44da7a271ed0689/LICENSE",
+      "sha256": "a76bc48b8c9b941d845e22960e80924f8bc84b67aaf9086ca927eee345a7b461",
+      "role": "licence"
+    }
+  }
+}

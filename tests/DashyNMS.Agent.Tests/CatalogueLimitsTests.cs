@@ -1,6 +1,7 @@
 using DashyNMS.Agent.Catalogue;
 using DashyNMS.Agent.Devices;
 using DashyNMS.Agent.Pollers;
+using DashyNMS.Agent.Ports;
 using DashyNMS.Agent.Routing;
 using DashyNMS.Agent.Tools;
 using DashyNMS.Agent.Wireless;
@@ -30,6 +31,7 @@ public sealed class CatalogueLimitsTests
         { ToolText.DeviceDependencies.Name, DependencyLookup.DefaultRows, DependencyLookup.MaxRows },
         { ToolText.RoutingOverview.Name, RoutingOverview.DefaultRows, RoutingOverview.MaxRows },
         { ToolText.WirelessOverview.Name, WirelessOverview.DefaultRows, WirelessOverview.MaxRows },
+        { ToolText.PortGroups.Name, PortGroups.DefaultRows, PortGroups.MaxRows },
         { ToolText.PollerStatus.Name, PollerStatus.DefaultRows, PollerStatus.MaxRows },
         { ToolText.FirmwareVulnerabilities.Name, VulnerabilityTools.DefaultRows, VulnerabilityTools.MaxRows },
         { ToolText.DeviceEvents.Name, EventTools.DefaultEvents, EventTools.MaxEvents },

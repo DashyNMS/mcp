@@ -112,14 +112,14 @@ The Dockerfile cross-compiles for the target architecture, so `docker buildx bui
 
 ## Builds and releases
 
-Every DashyNMS repository builds the same way.
+Every DashyNMS repository builds the same way, and numbers its releases by year: `27.1.0` is the first of 2027, `27.2.0` the second, and `27.1.1` a fix to the first. Any release except a fix may have a breaking change.
 
 | Workflow | When | Version | Publishes |
 | --- | --- | --- | --- |
 | **CI** (`ci.yml`) | every pull request, and first in each build below | none | nothing |
-| **Edge build** (`edge-build.yml`) | every commit to `main` | `2.2.0-edge.<build>` | image `edge`, `sha-<commit>`; Shared; binaries on a prerelease |
-| **Nightly build** (`nightly-build.yml`) | 00:00 UTC (GitHub may start it late) if `main` changed since the last nightly, or by hand | `2.2.0-nightly.<build>` | image `nightly`; Shared; binaries on a prerelease |
-| **Release build** (`release-build.yml`) | a tag `v2.0.0` is pushed | `2.0.0` | image `latest`, `2.0`; Shared; binaries on the release |
+| **Edge build** (`edge-build.yml`) | every commit to `main` | `27.1.0-edge.<build>` | image `edge`, `sha-<commit>`; Shared; binaries on a prerelease |
+| **Nightly build** (`nightly-build.yml`) | 00:00 UTC (GitHub may start it late) if `main` changed since the last nightly, or by hand | `27.1.0-nightly.<build>` | image `nightly`; Shared; binaries on a prerelease |
+| **Release build** (`release-build.yml`) | a tag `v27.1.0` is pushed | `27.1.0` | image `latest`, `27.1`; Shared; binaries on the release |
 | **CodeQL** and **Dependency submission** | as their names say | none | nothing |
 | **Wiki** (`wiki.yml`) | the guide changes on `main` | none | the [repository wiki](https://github.com/DashyNMS/mcp/wiki) |
 
@@ -128,7 +128,7 @@ Each also publishes the image under its exact version. The builds share `binarie
 **Releasing:** check that `docs/releases/<version>.md` reads well, then tag `main`'s newest commit and push only the tag:
 
 ```bash
-git tag v2.0.0 origin/main && git push origin v2.0.0
+git tag v27.1.0 origin/main && git push origin v27.1.0
 ```
 
 The tag has to match `<Version>` in `Directory.Build.props`. Don't create the release on GitHub first, because everyone watching would be told about an empty one: the build creates it at the end, with its [notes](#release-notes). A release needs Core pinned to a release too, or the build stops before publishing anything. Then raise `<Version>`, so later edge and nightly builds rank above the release.
@@ -136,7 +136,7 @@ The tag has to match `<Version>` in `Directory.Build.props`. Don't create the re
 If it fails there's no release:
 
 - **Nothing on `main` has to change:** run **Release build** by hand with the tag. The Shared package, if it was already pushed from that commit, is kept after its provenance is checked.
-- **It needs a fix:** the tag has to be on `main`'s newest commit, so merge the fix, then move the tag: `git push --delete origin v2.0.0`, `git fetch origin`, `git tag -f v2.0.0 origin/main` and `git push origin v2.0.0`. If the Shared package was already pushed, that version is used up: raise `<Version>` first.
+- **It needs a fix:** the tag has to be on `main`'s newest commit, so merge the fix, then move the tag: `git push --delete origin v27.1.0`, `git fetch origin`, `git tag -f v27.1.0 origin/main` and `git push origin v27.1.0`. If the Shared package was already pushed, that version is used up: raise `<Version>` first.
 
 ### Release notes
 
@@ -631,6 +631,16 @@ records source commit `88dbcd34290703fdb5c28a250c19c97e8e116b30`, matching the
 successful [Core edge build](https://github.com/DashyNMS/core/actions/runs/53011728056).
 The MIT terms and copyright are unchanged.
 
+The move to `27.1.0-edge.55` takes Core's port groups (DashyNMS/core#207), which
+`port_groups` uses, and its new number: releases are numbered by year, and the jump
+from 2 to 27 isn't an API change. It pins the standalone server and Shared's minimum,
+and aligns all four `shared-checks.yml` entries. A host has to take Core 27.1.0 with a
+Shared package built from this pin. The builds between add device group, maintenance,
+backup and poller group APIs that nothing here calls. The package records source commit
+`90d1cfb8a42edbcb3d80453cc44da7a271ed0689`, matching the successful
+[Core edge build](https://github.com/DashyNMS/core/actions/runs/53273293955).
+The MIT terms and copyright are unchanged.
+
 #### Publication
 
 Every channel builds and smoke-tests the multi-platform image into an OCI archive
@@ -975,6 +985,16 @@ problem and the order, so answers agree with the apps' Routing pages. A source t
 read leaves its list and totals null and is named in `Unavailable`; a host must show that
 rather than an empty list. An answer over the size limit is re-cut as shorter pages from what
 was already read.
+
+### Port groups for hosts
+
+`PortGroups` owns `port_groups` (#238). LibreNMS has no totals for a port group, so they're added up here
+from each port's last polled rates, over the ports that are up. A port on a device that's down is
+`device_down`, as the port's own state is as old as the last poll. The list reads the ports of the
+groups on that page only, one request each, and their state from the shared port list, which is up to a
+minute old. One group reads its own ports, whole. A count or total is null when it couldn't be read, and
+LibreNMS gives the same answer for a group without ports as for one whose ports this account can't see, so
+a host must say "no ports you can see".
 
 ### Wireless for hosts
 

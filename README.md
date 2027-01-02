@@ -26,7 +26,7 @@ Ask "What's alerting right now?", "How is the core switch doing?" or "What chang
 
 DashyNMS MCP is a [Model Context Protocol](https://modelcontextprotocol.io) server. It uses the same LibreNMS, Unimus and Graylog code as [DashyNMS desktop](https://github.com/DashyNMS/desktop) and [DashyNMS Mobile](https://github.com/DashyNMS/mobile) ([App Store](https://apps.apple.com/app/dashynms/id6761732613)), so all three work out health, alerts and neighbours the same way.
 
-Version 2.0 has the features of desktop and mobile 2.0, and later versions will follow theirs. The [milestones](https://github.com/DashyNMS/mcp/milestones) show what's next.
+Releases are numbered by year and match desktop and mobile: 27.1 is the first of 2027, and follows 2.1. The [milestones](https://github.com/DashyNMS/mcp/milestones) show what's next.
 
 ## What you can ask
 
@@ -52,6 +52,7 @@ Name a device however you know it: hostname, display name, IP address or LibreNM
 - **How's the network?** The dashboard's numbers in one call: devices up and down, where the outages are, alerts by severity, and ports down or counting errors. Then the busiest ports, the ports counting the most errors, and the devices with the most traffic or the most port problems. *(`network_overview`, `top_interfaces`, `top_errors`, `top_devices`)*
 - **Is anything running hot?** Temperatures, fans, optical power, voltages and other sensors, for one device or across the network, worst first. The server rates them the same way as DashyNMS's Health tab. *(`device_sensors`, `health_overview`)*
 - **Is routing healthy?** Every BGP session on the network with its peer, AS, state and uptime, those that are down or have just reset first. Then OSPF neighbours that aren't full, and every VRF. *(`routing_overview`)*
+- **How busy are our uplinks?** The traffic, errors and down ports of a LibreNMS port group added up, then its ports, problems first. Or every port group, to see which needs a look. *(`port_groups`)*
 - **How's the Wi-Fi?** Every controller, access point and radio link with its access points, clients, weakest signal and errors. Devices that are down or outside their limits come first, then the worst signal or the most errors. *(`wireless_overview`)*
 - **Is LibreNMS keeping up?** Whether each poller is reporting and has time for its devices, which poller groups nothing is polling, and which devices are overdue a poll. Devices that are down are kept apart, because that isn't the poller's fault. Needs LibreNMS 26.4 or later. *(`poller_status`)*
 - **Is our firmware vulnerable?** Which devices run firmware that a published CVE covers, known exploited ones first, or which devices one CVE affects. Every answer says how many devices the check settled, when, and how many it couldn't. It reads the results of a daily check that's [off until you turn it on](#vulnerability-checks). *(`firmware_vulnerabilities`)*
@@ -108,11 +109,13 @@ docker pull ghcr.io/dashynms/mcp:latest
 | Tag | What it is |
 | --- | --- |
 | `latest` | The newest release |
-| `2.0`, `2.0.0` | A release line, or one exact release. Pin one of these to update only when you choose. |
+| `27.1`, `27.1.0` | A release and its fixes, or one exact release. Pin one of these to update only when you choose. |
 | `nightly` | Last night's build of `main` |
 | `edge` | The newest build of `main`, from every change. It may not work. |
-| `2.2.0-nightly.4`, `2.2.0-edge.12` | One exact build |
+| `27.1.0-nightly.4`, `27.1.0-edge.12` | One exact build |
 | `sha-abc1234` | One exact commit |
+
+A pinned tag never moves to the next release, so `2.0` and `2.1` stay where they are. To move from one to 27.1, read [what's changed](docs/releases/27.1.0.md), then change the tag to `27.1`.
 
 Docker keeps using the copy it already has. To update, run the same `docker pull` again and restart your client.
 

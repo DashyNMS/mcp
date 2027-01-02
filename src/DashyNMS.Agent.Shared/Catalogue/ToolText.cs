@@ -182,6 +182,34 @@ public static class ToolText
             "To list a group's devices, call find_device with that group.";
     }
 
+    /// <summary><c>port_groups</c>.</summary>
+    public static class PortGroups
+    {
+        public const string Name = "port_groups";
+        public const string Title = "Port groups";
+        public const string Description =
+            "LibreNMS's port groups: ports from any device, grouped by hand, such as every uplink. Use it for questions like \"how much traffic is on our uplinks?\", \"is a transit port down?\" or \"which port groups are there?\". " +
+            "Without a group, it lists every port group with how many ports it has, how many are down or counting errors, and their traffic and errors added up. " +
+            "With a group, it gives that group's totals over every page and its ports, problems first and then the busiest. " +
+            "Each port's condition is down (while enabled), device_down (LibreNMS can't reach the device), errors, unknown, up, shut_down (on purpose, not a fault) or not_monitored. " +
+            "Rates are from LibreNMS's last polling interval. Traffic is every port's added up, so traffic that enters one port and leaves another in the same group counts twice. " +
+            "no_traffic_reading ports are up but missing from the traffic, and a count that's left out or listed under unavailable couldn't be read: never take that as none. " +
+            "For more about one port, use port_status. These aren't device groups: for those, use list_groups_and_locations.";
+
+        /// <summary>Each parameter's description, named after the parameter.</summary>
+        public static class Args
+        {
+            public const string Group =
+                "One port group's ports: its name, part of its name, or its group_id. Leave it out to list the groups.";
+
+            public const string Offset =
+                "How many groups, or ports of one group, to skip, for paging. Start at 0, then use the next_offset each page gives.";
+
+            public const string Limit =
+                "How many groups, or ports of one group, to return, 1 to 100. Defaults to 25.";
+        }
+    }
+
     /// <summary><c>alert_details</c>.</summary>
     public static class AlertDetails
     {

@@ -30,9 +30,10 @@ internal sealed class FakeTransport : ILibreNmsTransport
     }
 
     /// <summary>Answers a path with an HTTP error, as the real transport throws one.</summary>
-    public FakeTransport Fails(string path, HttpStatusCode status)
+    /// <param name="message">LibreNMS's own words, which Core tells some errors apart by.</param>
+    public FakeTransport Fails(string path, HttpStatusCode status, string? message = null)
     {
-        _routes[path] = () => throw new LibreNmsApiException($"HTTP {(int)status}", status);
+        _routes[path] = () => throw new LibreNmsApiException($"HTTP {(int)status}", status, message);
         return this;
     }
 
@@ -87,6 +88,7 @@ internal sealed class FakeLibreNms
         Client.Alerts.Returns(apis.Alerts);
         Client.Rules.Returns(apis.Rules);
         Client.Ports.Returns(apis.Ports);
+        Client.PortGroups.Returns(apis.PortGroups);
         Client.Links.Returns(apis.Links);
         Client.Health.Returns(apis.Health);
         Client.Logs.Returns(apis.Logs);

@@ -13,9 +13,11 @@ Your assistant starts the container for you, so there's nothing to leave running
 | Tag | What it is |
 | --- | --- |
 | `latest` | The newest release |
-| `2.0`, `2.0.0` | A release line, or one exact release |
+| `27.1`, `27.1.0` | A release and its fixes, or one exact release |
 | `nightly` | Last night's build, with newer features |
 | `edge` | A build of every change; it may not work |
+
+Releases are numbered by year: 27.1 is the first of 2027, and follows 2.1. A pinned tag never moves to the next release, so if yours is `2.0` or `2.1`, change it to `27.1` to move. Read the [release notes](https://github.com/DashyNMS/mcp/releases) first.
 
 ## Update
 
