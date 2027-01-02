@@ -45,6 +45,8 @@ public sealed class PortGroups(ILibreNmsClient client, FleetCache fleet, DeviceD
     public const int DefaultRows = 25;
     public const int MaxRows = 100;
 
+    private const string DeviceList = "device list";
+
     private static readonly string[] Conditions = ["down", "device_down", "errors", "unknown", "up", "shut_down", "not_monitored"];
 
     public async Task<PortGroupsResult> ReadAsync(PortGroupsRequest request, CancellationToken cancellationToken = default)
@@ -153,7 +155,7 @@ public sealed class PortGroups(ILibreNmsClient client, FleetCache fleet, DeviceD
                 }
 
                 parts.Add($"The group has {DeviceHealth.Count(row.Ports!.Value, "port")} on {DeviceHealth.Count(row.Devices!.Value, "device")}.");
-                parts.Add(row.PortsDown > 0 ? $"{row.PortsDown} down." : "None are down.");
+                parts.Add(row.PortsDown > 0 ? $"{row.PortsDown} down." : devices is null ? "None report being down." : "None are down.");
                 Add(row.PortsWithErrors, "counting errors");
                 Add(row.NotMonitored, "not monitored");
                 Add(row.StateUnknown, "in an unknown state");
@@ -170,6 +172,11 @@ public sealed class PortGroups(ILibreNmsClient client, FleetCache fleet, DeviceD
         if (data.Unavailable is { } missing)
         {
             parts.Add("Couldn't read: " + string.Join(", ", missing.Select(u => u.Source)) + ".");
+            if (missing.Any(u => u.Source == DeviceList))
+            {
+                // Each port keeps the state and rates of its last poll when its device stops answering.
+                parts.Add("Devices that are down or disabled couldn't be checked, so more ports may be down and the traffic may include old readings.");
+            }
         }
 
         return new PortGroupsResult(string.Join(" ", parts), data) { Shorter = () => limit > 1 ? page(limit / 2) : null };
@@ -224,7 +231,7 @@ public sealed class PortGroups(ILibreNmsClient client, FleetCache fleet, DeviceD
     }
 
     private static IReadOnlyDictionary<int, Device>? Devices(Fetched<IReadOnlyList<Device>> read, List<Unavailable> unavailable)
-        => Use(read, "device list", unavailable)?.DistinctBy(d => d.DeviceId).ToDictionary(d => d.DeviceId);
+        => Use(read, DeviceList, unavailable)?.DistinctBy(d => d.DeviceId).ToDictionary(d => d.DeviceId);
 
     private static T? Use<T>(Fetched<T> read, string source, List<Unavailable> unavailable)
         where T : class

@@ -161,6 +161,21 @@ public sealed class PortGroupToolsTests
         Assert.EndsWith("Couldn't read: port traffic and state.", Text(root, "summary"), StringComparison.Ordinal);
     }
 
+    /// <summary>A port goes on saying it's up once its device has stopped answering, so without the devices "none down" isn't known.</summary>
+    [Fact]
+    public async Task Ports_on_a_down_device_arent_called_fine_when_the_devices_cant_be_read()
+    {
+        const string Caveat = "Couldn't read: device list. Devices that are down or disabled couldn't be checked, so more ports may be down and the traffic may include old readings.";
+        _nms.Transport.Fails("devices", HttpStatusCode.Forbidden)
+            .On("port_groups/3?full=1", """{"status":"ok","ports":[{"port_id":249,"device_id":2,"ifName":"49","ifAdminStatus":"up","ifOperStatus":"up","ifInOctets_rate":25000000,"ifOutOctets_rate":0}]}""");
+
+        var one = Text(await Read("Uplinks"), "summary")!;
+        Assert.Contains("None report being down.", one, StringComparison.Ordinal);
+        Assert.DoesNotContain("None are down", one, StringComparison.Ordinal);
+        Assert.EndsWith(Caveat, one, StringComparison.Ordinal);
+        Assert.EndsWith(Caveat, Text(await Read(), "summary"), StringComparison.Ordinal);
+    }
+
     /// <summary>A port added in the last minute isn't in the shared list yet, which isn't the same as one carrying nothing.</summary>
     [Fact]
     public async Task A_group_of_ports_that_arent_in_the_list_has_no_totals()
